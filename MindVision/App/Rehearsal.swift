@@ -54,6 +54,7 @@ enum Rehearsal {
             }
             SpaceRenderer.log.notice("cancels: \(ids.count) requests came back in \(began.duration(to: .now), privacy: .public)")
         }
+        if let name = said.string(forKey: "demo") { await demo(name, model) }
         if said.bool(forKey: "pull") {
             // Slides through every year and back, the way a two-handed pull does.
             for i in 0..<540 { model.yearPosition = Double(model.library.years.count) * (0.5 + 0.499 * cos(Double(i) / 540 * 2 * .pi)); try? await Task.sleep(for: .milliseconds(11)) }
@@ -72,6 +73,66 @@ enum Rehearsal {
     }
 
     #if DEBUG
+    /// With `-demo sphere`, `spiral` or `islands`, plays a short tour of that arrangement, for recording the videos in the docs.
+    /// Each step is logged as it starts.
+    @MainActor private static func demo(_ name: String, _ model: SpaceModel) async {
+        func step(_ what: String, _ then: Double, _ change: () async -> Void) async {
+            SpaceRenderer.log.notice("demo: \(what, privacy: .public)")
+            await change()
+            try? await Task.sleep(for: .seconds(then))
+        }
+        func glide(_ seconds: Double, _ move: (Double) -> Void) async {
+            let began = ContinuousClock.now
+            var t = 0.0
+            while t < 1 {
+                t = min(began.duration(to: .now) / .seconds(seconds), 1)
+                move(t * t * (3 - 2 * t))
+                try? await Task.sleep(for: .milliseconds(11))
+            }
+        }
+        func turn(_ radians: Float, _ seconds: Double) async {
+            let from = model.heading
+            model.isTurning = true
+            await glide(seconds) { model.turn(to: from + radians * Float($0)) }
+            model.isTurning = false
+        }
+        func slide(_ years: Double, _ seconds: Double) async {
+            let from = model.yearPosition
+            await glide(seconds) { model.yearPosition = from + years * $0 }
+        }
+        /// Someone would open a photo they're facing, so not just any from that moment.
+        func ahead() -> Int {
+            let now = Int(model.focus.rounded()), nearby = max(now - 40, 0)...min(now + 40, model.library.count - 1)
+            return nearby.min { offCentre($0) < offCentre($1) } ?? now
+        }
+        func offCentre(_ index: Int) -> Float {
+            abs(remainder(SpaceLayout.heading(toward: index, of: model.library, in: model.arrangement) - model.heading, 2 * .pi)) + (model.library.photos[index].aspect > 1.2 ? 0 : 1)
+        }
+
+        await step("start", 1.5) {}
+        switch name {
+        case "sphere":
+            await step("turn", 1) { await turn(1.1, 3.5) }
+            await step("years", 1.5) { await slide(-4, 5) }
+            await step("open", 3) { model.openPhoto(ahead()) }
+            await step("week", 3.5) { model.toggleWeek() }
+            await step("close", 2) { model.closePhoto() }
+        case "spiral":
+            await step("turn", 1) { await turn(3.6, 6) }
+            await step("years", 1.5) { await slide(-5, 6) }
+            await step("open", 3) { model.openPhoto(ahead()) }
+            await step("close", 2) { model.closePhoto() }
+        default:
+            await step("turn", 1) { await turn(1.4, 4) }
+            await step("kind", 4) { model.arrange(.islands(.kind)) }
+            await step("album", 4) { model.arrange(.islands(.album)) }
+            await step("place", 3) { model.arrange(.islands(.place)) }
+            await step("open", 3) { model.openPhoto(ahead()) }
+            await step("close", 2) { model.closePhoto() }
+        }
+        await step("end", 0) {}
+    }
+
     @MainActor private static var hasRun = false
     @MainActor private static var times: [Duration] = []
 

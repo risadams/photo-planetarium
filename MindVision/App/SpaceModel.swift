@@ -43,6 +43,10 @@ final class SpaceModel {
     var isOpenStuck = false
     private(set) var moves = MoveStore()
     var isDrifting = false
+    /// Dragging turns the space even when you've grabbed a photo, so nothing gets moved by accident. Remembered between visits.
+    var locksPhotos = UserDefaults.standard.bool(forKey: "locksPhotos") {
+        didSet { UserDefaults.standard.set(locksPhotos, forKey: "locksPhotos") }
+    }
     /// How much of your room shows behind the photos, 0 to 1.
     var room = 0.45
 

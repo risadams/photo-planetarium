@@ -10,7 +10,7 @@ struct HandsAndEyesView: View {
     private var ways: [(symbol: String, title: String, how: String)] { [
         ("hand.tap", "Open a photo", "Look at it, then tap finger and thumb together. Do the same on empty space to close it. If it's just a speck, the first tap brings it closer."),
         ("hand.draw", "Move a photo", "Pinch and carry it. Pull your hand in, or push it out, to change how far away it sits. Or open it and press Hang closer. It only moves here, never in Photos."),
-        ("arrow.trianglehead.2.clockwise.rotate.90", "Turn the space", "Pinch empty space and drag sideways, or use the Look buttons."),
+        ("arrow.trianglehead.2.clockwise.rotate.90", "Turn the space", "Pinch empty space and drag sideways, or use the Look buttons. Hard to find a gap? With Lock photos on, dragging a photo turns the space instead of moving it."),
         ("arrow.up.left.and.arrow.down.right", "Change years", "Pinch with both hands and spread them to pull older years in. Close them to come back."),
         ("circle.lefthalf.filled", "Bring your room back", "Slide Your room to fade it in or out. Double-click the Digital Crown to see it straight away."),
         ("mic", "Find a photo", "Look at the microphone in the search field and say it: \u{201C}\(model.searchExample).\u{201D} Matches gather in front, and the rest step back."),

@@ -36,7 +36,8 @@ public enum Arrangement: Hashable, Sendable {
     /// How far to turn when a hand that pinched at `from` has gone `moved`, both in metres and seen from your eyes.
     /// Measured as an angle around you, so it follows your hand whichever way you face, and pushing or pulling does nothing.
     public func turn(from: SIMD3<Float>, moved: SIMD3<Float>) -> Float {
-        (from.z * moved.x - from.x * moved.z) / max(from.x * from.x + from.z * from.z, 1) * turnSign
+        // Straight up or down there's no sideways to speak of, so hold back near there, however far away the pinch was.
+        (from.z * moved.x - from.x * moved.z) / max(from.x * from.x + from.z * from.z, simd_length_squared(from) / 81, 0.0001) * turnSign
     }
 }
 

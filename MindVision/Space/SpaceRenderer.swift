@@ -246,6 +246,7 @@ final class SpaceRenderer {
         shownOpen = nil
         shown = nil
         carrying = nil
+        turning = nil
         let photos = model.library.photos
         hung = (model.library, model.isSample)
         drawn = Array(repeating: false, count: photos.count)
@@ -403,6 +404,8 @@ final class SpaceRenderer {
         // Every result in front of you gets to be sharp and within reach, ahead of the ones still waiting their turn.
         if model.open == nil, let found = model.matches, let page = model.resultsPage { always.formUnion(found[page]) }
         if let carrying { always.insert(carrying.index) }
+        // Taking down the photo you're turning the space by would end the turn.
+        if let held = turning?.held { always.insert(held) }
         let wanted = field.nearest(Self.nearLimit, eye: eye, always: always), keep = Set(wanted)
         for (index, photo) in near where !keep.contains(index) {
             photo.retire()
@@ -501,6 +504,36 @@ final class SpaceRenderer {
     }
 
     private(set) var carrying: (index: Int, start: TilePose)?
+    /// How far this drag has turned the space, and the photo it was pinched on, if it was one.
+    private var turning: (by: Float, held: Int?)?
+    /// A comfortable sweep of the hand covers about a third of the space.
+    private static let turnGain: Float = 1.5
+
+    /// A pinch that moves. It carries the photo it started on, unless photos are locked. Anywhere else it turns the space.
+    /// - Parameters:
+    ///   - start: where the pinch began, in the scene.
+    ///   - moved: how far the hand has gone since, in the scene.
+    func drag(_ entity: Entity, from start: SIMD3<Float>, by moved: SIMD3<Float>) {
+        let index = entity.components[PhotoComponent.self]?.index
+        if let index, turning == nil, carrying != nil || !model.locksPhotos {
+            pickUp(index, by: entity)
+            carry(by: moved)
+        } else if model.open == nil, carrying == nil {
+            // What you pinched can be close by or far off, so measure the turn as an angle: it follows your hand across your view.
+            let by = model.arrangement.turn(from: root.convert(position: start, from: nil), moved: moved) * Self.turnGain
+            let before = turning ?? (by, index.flatMap { isHanging(entity, $0) ? $0 : nil })
+            turning = (by, before.held)
+            model.isTurning = true
+            // Only what's new since last time, so a refresh or a Look button in the middle of a turn doesn't make it leap.
+            model.turn(to: model.heading + by - before.by)
+        }
+    }
+
+    func endDrag() {
+        letGo()
+        turning = nil
+        model.isTurning = false
+    }
 
     /// Hands can hold on to a photo after a refresh has taken it down. Its number belongs to some other photo by then.
     private func isHanging(_ entity: Entity, _ index: Int) -> Bool { libraryRevision == model.libraryRevision && near[index]?.entity === entity }
@@ -685,6 +718,32 @@ extension SpaceRenderer {
         turnTable()
         check("nothing jumps when the arrangement changes", shown?.arrangement == .spiral && zip(watched, before).allSatisfy { simd_distance(fromTurntable(field.position[$0]), $1) < 0.001 })
         await settle()
+        // Locked, a drag that starts on a photo turns the space and moves nothing.
+        let wasLocked = model.locksPhotos, grabbed = near.values.max { $0.entity.position(relativeTo: root).z < $1.entity.position(relativeTo: root).z }!, facing = model.heading
+        model.locksPhotos = true
+        let grip = grabbed.entity.position(relativeTo: nil), across = simd_normalize(simd_cross(SIMD3<Float>(0, 1, 0), root.convert(position: grip, from: nil)))
+        for part in 1...20 { drag(grabbed.entity, from: grip, by: across * Float(part) / 8); try? await Task.sleep(for: .milliseconds(25)) }
+        try? await Task.sleep(for: .milliseconds(200))
+        check("locked, dragging a photo turns the space and moves nothing", model.isTurning && carrying == nil && abs(model.heading - facing) > 0.5 && model.movedCount == 0)
+        check("the photo you turn by stays in your hand", near[grabbed.index] === grabbed)
+        let turned = model.heading
+        turning = nil
+        drag(grabbed.entity, from: grip, by: across * 2.5)
+        check("a refresh in the middle of a turn doesn't make it leap", abs(model.heading - turned) < 0.001)
+        endDrag()
+        tap(grabbed.entity, at: grip)
+        check("locked photos still open", model.open == grabbed.index && !model.isTurning)
+        model.closePhoto()
+        model.locksPhotos = false
+        await settle()
+        let free = near.values.first { $0.isShowing }!
+        drag(free.entity, from: free.entity.position(relativeTo: nil), by: [0.1, 0.1, 0])
+        endDrag()
+        check("unlocked, dragging a photo moves it", model.isMoved(free.index))
+        model.putAllBack()
+        model.locksPhotos = wasLocked
+        await settle()
+
         let front = Set(near.keys)
         model.turn(to: model.heading + .pi)
         await settle()

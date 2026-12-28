@@ -190,6 +190,8 @@ private func visibility(_ poses: [TilePose], aspects: [Float], step: Int = 1) ->
         let ahead = SIMD3<Float>(sin(facing), 0, -cos(facing)), right = SIMD3<Float>(cos(facing), 0, sin(facing))
         let turn = arrangement.turn(from: ahead * 9, moved: right * 3)
         #expect(abs(abs(turn) - 1 / 3) < 0.001)
+        // A photo at arm's length turns it just as far as the wall behind it.
+        #expect(abs(arrangement.turn(from: ahead * 0.5, moved: right * 0.5 / 3) - turn) < 0.001)
         #expect(abs(arrangement.turn(from: ahead * 9, moved: ahead * 3)) < 0.001)
         #expect(abs(arrangement.turn(from: ahead * 9, moved: [0, 2, 0])) < 0.001)
         // The photo you'd see: straight ahead in the sphere, or on the near side of something in front of you.

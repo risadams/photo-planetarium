@@ -19,26 +19,11 @@ struct ControlsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
-                    HStack(spacing: 20) {
-                        Picker("Arrangement", selection: shape) {
-                            Text("Sphere").tag(Shape.sphere)
-                            Text("Time spiral").tag(Shape.spiral)
-                            Text("Islands").tag(Shape.islands)
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(width: min(pickerWidth, 620))
-                        Spacer(minLength: 0)
-                        Group {
-                            Button("Look left", systemImage: "arrow.turn.up.left") { model.look(-Self.look) }
-                            Button("Look right", systemImage: "arrow.turn.up.right") { model.look(Self.look) }
-                        }
-                        // An open photo stays put, so there's nothing to turn.
-                        .disabled(model.open != nil)
-                        Toggle("Drift", systemImage: "wind", isOn: Bindable(model).isDrifting).toggleStyle(.button)
-                            .help("Drift: let the space turn slowly by itself")
+                    // On one line, until the words need the width.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 20) { arrangements; Spacer(minLength: 0); turning }
+                        VStack(alignment: .leading, spacing: 18) { arrangements; HStack(spacing: 20) { turning } }
                     }
-                    .labelStyle(.iconOnly)
-                    .buttonBorderShape(.circle)
 
                     // Side by side, until the words need the width.
                     (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 18)) : AnyLayout(HStackLayout(spacing: 28))) {
@@ -75,6 +60,36 @@ struct ControlsView: View {
         .onDisappear { model.controlsAreAway = model.isInside }
         // Watching the query too, so a second search that comes out the same still says so.
         .onChange(of: [model.query, model.findingText]) { if let found = model.findingText { AccessibilityNotification.Announcement(found).post() } }
+    }
+
+    private var arrangements: some View {
+        Picker("Arrangement", selection: shape) {
+            Text("Sphere").tag(Shape.sphere)
+            Text("Time spiral").tag(Shape.spiral)
+            Text("Islands").tag(Shape.islands)
+        }
+        .pickerStyle(.segmented)
+        .frame(width: min(pickerWidth, 620))
+    }
+
+    @ViewBuilder private var turning: some View {
+        Toggle("Lock photos", systemImage: model.locksPhotos ? "lock" : "lock.open", isOn: Bindable(model).locksPhotos).toggleStyle(.button)
+            .labelStyle(.titleAndIcon)
+            .fixedSize()
+            .help("Lock photos: pinch and drag anywhere to turn the space, without moving anything")
+            .accessibilityHint("When it's on, dragging a photo turns the space instead of moving the photo.")
+        Group {
+            Button("Look left", systemImage: "arrow.turn.up.left") { model.look(-Self.look) }.help("Look left")
+            Button("Look right", systemImage: "arrow.turn.up.right") { model.look(Self.look) }.help("Look right")
+        }
+        // An open photo stays put, so there's nothing to turn.
+        .disabled(model.open != nil)
+        .labelStyle(.iconOnly)
+        .buttonBorderShape(.circle)
+        Toggle("Drift", systemImage: "wind", isOn: Bindable(model).isDrifting).toggleStyle(.button)
+            .labelStyle(.iconOnly)
+            .buttonBorderShape(.circle)
+            .help("Drift: let the space turn slowly by itself")
     }
 
     private static let look: Float = 0.55
