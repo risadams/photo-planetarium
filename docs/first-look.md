@@ -6,10 +6,10 @@ There's one screen between you and your photos. Here's what it asks, and what ea
 
 | On the first screen | What happens |
 | :--- | :--- |
-| Continue | Vision Pro asks whether MindVision can see your photos. You can share everything, or choose some. |
+| Use my own photos | Your Apple Vision Pro asks whether MindVision can see your photos. You can share everything, or choose some. |
 | Look around with made-up photos | You go in with 1,200 drawings, 100 a year for 12 years. It needs no permission, and it's a good way to learn the gestures. Nothing in them ever happened. |
 
-If you start with the made-up ones, you can press **Leave** and then **Use my own photos** whenever you're ready. It doesn't go the other way. Once MindVision can see your photos, the made-up ones only come back if you turn photo access off in Settings.
+If you start with the made-up ones, you can press **Leave** and then **Use my own photos** whenever you're ready. It doesn't go the other way. Once MindVision has photos of yours to hang, the made-up ones only come back if you turn photo access off in Settings.
 
 ## How much to share
 

@@ -1,10 +1,18 @@
 import CoreGraphics
 import Foundation
 import MindVisionCore
+import os
 
 /// Paints a stand-in photo. The same sample always paints the same picture, at any size.
 public enum ScenePainter {
+    /// One at a time. When Core Graphics paints several of these at once, shapes sometimes come out in the wrong color.
+    private static let turn = OSAllocatedUnfairLock()
+
     public static func image(for sample: SampleLibrary.Sample, longSide: Int) -> CGImage? {
+        turn.withLockUnchecked { paint(sample, longSide: longSide) }
+    }
+
+    private static func paint(_ sample: SampleLibrary.Sample, longSide: Int) -> CGImage? {
         let aspect = CGFloat(sample.item.aspect), long = CGFloat(longSide)
         let size = aspect >= 1 ? CGSize(width: long, height: (long / aspect).rounded()) : CGSize(width: (long * aspect).rounded(), height: long)
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),

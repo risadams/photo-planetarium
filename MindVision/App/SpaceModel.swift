@@ -83,7 +83,8 @@ final class SpaceModel {
 
     /// Picks up where Photos left off, without asking anything new.
     func checkAccess() async {
-        guard !isSample else { return }
+        // Looking at the made-up photos is a choice, so it stands. Being refused your own isn't, so look again.
+        guard !isSample || access == .blocked else { return }
         switch PHPhotoLibrary.authorizationStatus(for: .readWrite) {
         case .authorized where access != .ready, .limited where access != .limited: await readLibrary()
         case .denied, .restricted: access = .blocked
@@ -113,13 +114,15 @@ final class SpaceModel {
         access = library.isEmpty ? (limited ? .limited : .empty) : limited ? .limited : .ready
         isNaming = true
         naming = Task { [weak self] in
-            await namer.name(library.photos) { names in
-                // Names go by position, so they're no use to a library that has since been swapped for another.
-                if !Task.isCancelled { self?.setPlaces(names) }
-            }
+            // Names go by position, so they're no use to a library that has since been swapped for another.
+            let found: @MainActor ([Int: String]) -> Void = { names in if !Task.isCancelled { self?.setPlaces(names) } }
+            await namer.name(library.photos, found: found)
             // Search only knows the last names once they're indexed.
             await self?.indexing?.value
-            if !Task.isCancelled { self?.isNaming = false }
+            guard !Task.isCancelled else { return }
+            self?.isNaming = false
+            // Everything has its name by now, so this part goes unmentioned.
+            await namer.name(library.photos, again: true, found: found)
         }
     }
 
@@ -350,9 +353,10 @@ final class SpaceModel {
         let earlier = nudging, revision = libraryRevision
         nudging = Task { [weak self] in
             await earlier?.value
-            guard let request = self?.request else { return }
+            guard let self, revision == libraryRevision else { return }
+            let request = request
             let pose = await Task.detached(priority: .userInitiated) { request.layout().poses[index] }.value
-            guard let self, revision == libraryRevision, request.arrangement == arrangement else { return }
+            guard revision == libraryRevision, request.arrangement == arrangement else { return }
             let eye = simd_quatf(angle: -heading, axis: [0, 1, 0]).act(-arrangement.pivot)
             let next = pose.nudged(closer: closer, from: eye)
             // As close as it goes already? Then there's nothing to undo.
@@ -403,7 +407,8 @@ struct LayoutRequest: Sendable {
 
 extension SpaceModel {
     var note: String {
-        guard let facing, !library.isEmpty else { return "" }
+        if library.isEmpty { return "no photos to hang, so press Leave to choose some" }
+        guard let facing else { return "" }
         let near = library.photos[Int(focus.rounded())].date.formatted(.dateTime.year())
         switch arrangement {
         case .sphere, .spiral: return "you're in \(near), facing \(library.photos[facing].date.formatted(.dateTime.month(.wide).year()))"

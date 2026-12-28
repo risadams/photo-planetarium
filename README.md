@@ -48,7 +48,7 @@ Open a photo and you can gather others from that week underneath it, up to 16.
 
 - It asks Photos for access, then reads. No code in the app writes to the library.
 - When you go in, it asks for a small copy of every photo. Any that are only in iCloud download then, through Apple's Photos framework. The full photo downloads when you open it.
-- Place names come from Apple Maps. It gets a location rounded to about 11 km, once per area, and the answer is saved on the device.
+- Place names come from Apple Maps. It gets a location rounded to a tenth of a degree (11 km or less), once per area, and is asked again every few weeks. Names older than 30 days are deleted the next time the app reads your library.
 - There's no account, no server and no analytics.
 
 ## What it doesn't do yet

@@ -23,6 +23,8 @@ enum Rehearsal {
         default: break
         }
         if said.object(forKey: "room") != nil { model.room = said.double(forKey: "room") }
+        // The same as pressing "Use my own photos". With access already refused, Photos answers without asking anyone.
+        if said.bool(forKey: "ask") { await model.askForAccess() }
         if said.bool(forKey: "wait") { return }
         await enter()
         try? await Task.sleep(for: .seconds(2))

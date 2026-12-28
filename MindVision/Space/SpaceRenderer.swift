@@ -114,7 +114,9 @@ final class SpaceRenderer {
             openAt.x = -head.yaw
             wayBack.isEnabled = false
             model.recentered()
+            #if DEBUG
             Self.log.info("centred on your eyes, \(eyes.y, privacy: .public) m up")
+            #endif
         }
         offerControls()
         if libraryRevision != model.libraryRevision { rebuild() }
@@ -251,7 +253,13 @@ final class SpaceRenderer {
         hung = (model.library, model.isSample)
         drawn = Array(repeating: false, count: photos.count)
         cloud = PhotoCloud(count: photos.count)
-        guard let cloud else { relabel([]); return }
+        guard let cloud else {
+            // Nothing to hang. The old photos' places have to go too, or a layout still on its way would be the wrong size.
+            hidden = []
+            field.reset(to: [], aspects: [])
+            relabel([])
+            return
+        }
         turntable.addChild(cloud.entity)
         hidden = Array(repeating: false, count: photos.count)
         field.reset(to: model.request.layout().poses, aspects: photos.map(\.aspect))

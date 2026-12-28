@@ -184,13 +184,13 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MindVision;
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "MindVision hangs your photos in the space around you. It only looks. It never changes, moves or deletes anything in your library.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "MindVision hangs your photos in the space around you, and names the places by sending Apple Maps a rough location. It never changes your library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.risadams.mindvision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "xros xrsimulator";
@@ -209,13 +209,13 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MindVision;
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "MindVision hangs your photos in the space around you. It only looks. It never changes, moves or deletes anything in your library.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "MindVision hangs your photos in the space around you, and names the places by sending Apple Maps a rough location. It never changes your library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.risadams.mindvision;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "xros xrsimulator";

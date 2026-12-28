@@ -6,8 +6,8 @@ Find what you're seeing on the left. The first table is for when you're inside, 
 
 | What you see | What to do |
 | :--- | :--- |
-| “It's dark in here” | Photo access is off. Press Open Settings, set Photos to full access, and come back. |
-| “Nothing here yet” | Your library's empty on this headset. Turn on iCloud Photos in Settings, give it a little while, then press Look again. |
+| “It's dark in here” | Photo access is off. Press Open Settings, let MindVision see some or all of your photos, and come back. If MindVision closed in the meantime, open it again. |
+| “Nothing here yet” | There are no photos in the library on this headset. Turn on iCloud Photos in Settings, give it a little while, then press Look again. The made-up photos are there while you wait. |
 | Only some of your photos | You shared some, not all. Press Leave, then Choose different photos or Open Settings. |
 | “The space didn't open” | Only one immersive app can be open at a time. Close the other one and try again. |
 | A photo stays soft | The full copy is still coming from iCloud. Check your connection. MindVision keeps trying. |

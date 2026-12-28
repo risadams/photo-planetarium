@@ -125,3 +125,15 @@ private func day(_ text: String) -> Date { try! Date(text + "T12:00:00Z", strate
         #expect(image != nil && max(image!.width, image!.height) == 128)
     }
 }
+
+/// The app asks for eight at a time.
+@Test func samplesPaintTheSameSideBySide() async {
+    func pixels(_ sample: SampleLibrary.Sample) -> Data? { ScenePainter.image(for: sample, longSide: 192)?.dataProvider?.data as Data? }
+    let samples = SampleLibrary.samples(), alone = samples.map(pixels)
+    let together = await withTaskGroup(of: [(Int, Data?)].self) { group in
+        for lane in 0..<8 { group.addTask { stride(from: lane, to: samples.count, by: 8).map { ($0, pixels(samples[$0])) } } }
+        return await group.reduce(into: [Int: Data?]()) { all, some in for (i, data) in some { all[i] = data } }
+    }
+    let different = samples.indices.filter { together[$0] != alone[$0] }
+    #expect(different.isEmpty, "\(different.count) of \(samples.count) came out differently")
+}

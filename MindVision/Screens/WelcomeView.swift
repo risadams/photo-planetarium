@@ -10,6 +10,7 @@ struct WelcomeView: View {
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
+    private static let site = URL(string: "https://risadams.github.io/mindvision/")!
     @State private var isEntering = false
     @State private var problem: String?
     @State private var showsHelp = Rehearsal.flag("help")
@@ -24,6 +25,19 @@ struct WelcomeView: View {
             .task(id: scenePhase) {
                 // Someone may be back from Settings with a different answer.
                 if scenePhase == .active { await model.checkAccess() }
+            }
+            .task(id: model.access) {
+                // Settings opens beside this window, not over it, so coming back often says nothing at all. Keep an eye out.
+                while model.access == .blocked || model.access == .limited {
+                    try? await Task.sleep(for: .seconds(2))
+                    if Task.isCancelled { return }
+                    await model.checkAccess()
+                }
+            }
+            .onChange(of: model.hasChanges && !model.isReading, initial: true) { _, isStale in
+                // Someone may have shared a few more photos in Settings.
+                // With everything shared this waits for Refresh, or a busy iCloud would keep bringing back "Finding your photos".
+                if isStale, model.access == .limited || model.access == .empty { Task { await model.readLibrary() } }
             }
             .task {
                 // On its own, because this window goes away in the middle of it.
@@ -44,12 +58,21 @@ struct WelcomeView: View {
             }
             if let problem { Text(problem).font(Brand.text(17)).foregroundStyle(Brand.rosePale) }
             Spacer(minLength: 0)
-            Button("Hands and eyes", systemImage: "hand.pinch") { showsHelp = true }
-                .font(Brand.text(17)).buttonStyle(.borderless)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 28) { more }
+                VStack(spacing: 12) { more }
+            }
+            .font(Brand.text(17)).buttonStyle(.borderless)
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 44)
         .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var more: some View {
+        Button("Hands and eyes", systemImage: "hand.pinch") { showsHelp = true }
+        Link(destination: Self.site.appending(path: "privacy")) { Label("Privacy policy", systemImage: "hand.raised") }
+        Link(destination: Self.site.appending(path: "trouble")) { Label("Get help", systemImage: "questionmark.circle") }
     }
 
     private func words(_ note: String, _ title: String, _ body: String) -> some View {
@@ -68,14 +91,14 @@ struct WelcomeView: View {
                   "MindVision reads your iCloud photo library and hangs every picture in the air around you. What you took lately is close enough to touch. The oldest ones are out at the edge.")
             VStack(alignment: .leading, spacing: 8) {
                 Label("Your library is never edited, moved or deleted.", systemImage: "lock")
-                Label("Apple Maps names your places from a rough location, never the exact spot.", systemImage: "mappin.and.ellipse")
+                Label("To name your places, Apple Maps gets a rough location, never the exact spot.", systemImage: "mappin.and.ellipse")
             }
             .font(Brand.text(17)).foregroundStyle(Brand.inkSoft)
             VStack(spacing: 12) {
-                Button("Continue") { Task { await model.askForAccess() } }.primaryButton()
-                Text("Vision Pro asks next. You can share everything, or choose some photos there.").font(Brand.text(16)).foregroundStyle(Brand.inkSoft)
+                Button("Use my own photos") { useMyPhotos() }.primaryButton()
+                Text("Your Apple Vision Pro asks next. You can share all of them, or just some.").font(Brand.text(16)).foregroundStyle(Brand.inkSoft)
             }
-            Button("Look around with made-up photos") { Task { await model.useSample(); await enter() } }.font(Brand.text(17)).buttonStyle(.borderless)
+            madeUpPhotos
         }
     }
 
@@ -91,37 +114,50 @@ struct WelcomeView: View {
             words(model.isSample ? "none of this happened" : "there you all are", model.countText + ".",
                   "You don't have to wait for them to load. Small copies come first, newest first, and a photo loads in full when you open it.")
             enterButton("Go in")
-            if model.isSample { Button("Use my own photos") { Task { await model.askForAccess() } }.quietButton() }
+            if model.isSample { Button("Use my own photos") { useMyPhotos() }.quietButton() }
         }
     }
 
     private var limited: some View {
         Group {
             words("a small room", model.library.isEmpty ? "You haven't shared any photos yet." : "You've shared \(model.library.count.formatted()).",
-                  "Those are the only ones MindVision can see. To share everything, set Photos to full access in Settings. Albums stay hidden until you do.")
+                  model.library.isEmpty ? "Choose a few for MindVision to hang. To share everything, set Photos to full access in Settings."
+                      : "Those are the only ones MindVision can see. To share everything, set Photos to full access in Settings. Albums stay hidden until you do.")
             if !model.library.isEmpty { enterButton("Go in with these") }
             HStack(spacing: 16) {
-                Button("Choose different photos") { choosePhotos() }.quietButton()
+                Button(model.library.isEmpty ? "Choose photos" : "Choose different photos") { choosePhotos() }.quietButton()
                 Button("Open Settings") { openSettings() }.quietButton()
             }
+            if model.library.isEmpty { madeUpPhotos }
         }
     }
 
     private var blocked: some View {
         Group {
             words("it's dark in here", "MindVision can't see your photos.",
-                  "Photo access is off, so there's nothing to hang. Open Settings, set Photos to full access, then come back here.")
+                  "Photo access is off, so there's nothing to hang. Open Settings, let MindVision see some or all of your photos, then come back here.")
             Button("Open Settings") { openSettings() }.primaryButton()
-            Button("Look around with made-up photos") { Task { await model.useSample(); await enter() } }.font(Brand.text(17)).buttonStyle(.borderless)
+            madeUpPhotos
         }
     }
 
     private var empty: some View {
         Group {
-            words("nothing here yet", "Your library's empty on this Vision Pro.",
-                  "If your photos live in iCloud, turn on iCloud Photos in Settings and give it a little while.")
+            words("nothing here yet", "There are no photos to hang yet.",
+                  "If yours live in iCloud, turn on iCloud Photos in Settings and give it a little while. MindVision skips videos for now.")
             Button("Look again") { Task { await model.readLibrary() } }.primaryButton()
+            madeUpPhotos
         }
+    }
+
+    /// Offered whenever there's nothing of your own to hang, so nobody gets stuck out here.
+    private var madeUpPhotos: some View {
+        Button("Look around with made-up photos") { Task { await model.useSample(); await enter() } }.font(Brand.text(17)).buttonStyle(.borderless)
+    }
+
+    private func useMyPhotos() {
+        problem = nil
+        Task { await model.askForAccess() }
     }
 
     private func enterButton(_ title: String) -> some View {
@@ -151,6 +187,7 @@ struct WelcomeView: View {
     private func choosePhotos() {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive && $0.keyWindow != nil }
         guard let controller = scene?.keyWindow?.rootViewController else { return }
+        problem = nil
         Task {
             _ = await PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: controller)
             await model.readLibrary()

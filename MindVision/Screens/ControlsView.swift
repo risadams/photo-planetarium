@@ -139,7 +139,9 @@ struct ControlsView: View {
     }
 
     @ViewBuilder private var about: some View {
-        if let finding = model.findingText {
+        if model.library.isEmpty {
+            Text(model.note).font(Brand.note(28)).foregroundStyle(Brand.rosePale)
+        } else if let finding = model.findingText {
             Text(finding).font(Brand.label(18)).foregroundStyle(Brand.ink)
             Button("Clear") { query = ""; model.search("") }
         } else if case .islands = model.arrangement {
