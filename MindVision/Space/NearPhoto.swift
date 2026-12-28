@@ -91,9 +91,8 @@ final class NearPhoto {
     }
 
     func place(_ field: TileField, eye: SIMD3<Float>) {
-        // A millimetre in front of its own small copy, so the two never fight over which is on top.
         let facing = field.facing(index, eye: eye)
-        entity.transform = Transform(scale: .init(repeating: max(field.size[index], 0.0001)), rotation: simd_quatf(facing), translation: field.position[index] + facing.columns.2 * 0.001)
+        entity.transform = Transform(scale: .init(repeating: max(field.size[index], 0.0001)), rotation: simd_quatf(facing), translation: field.position[index] + facing.columns.2 * field.lift(index))
         let dimmed = field.target[index].dimmed
         if dimmed != isDimmed {
             isDimmed = dimmed

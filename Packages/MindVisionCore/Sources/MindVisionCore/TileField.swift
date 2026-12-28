@@ -78,6 +78,10 @@ public struct TileField: Sendable {
         return true
     }
 
+    /// How far in front of its small copy a photo's sharp one hangs, so the two never fight over which is on top. It's a share
+    /// of the photo's size, and well under a shingle's: any more would lift small photos over the ones that belong on top.
+    public func lift(_ i: Int) -> Float { size[i] * 0.003 }
+
     /// Which way photo `i` faces: its right, up and toward-the-viewer directions.
     public func facing(_ i: Int, eye: SIMD3<Float>) -> simd_float3x3 { Self.axes(at: position[i], outward: outward[i], eye: eye) }
 

@@ -153,6 +153,9 @@ public enum SpaceLayout {
 
     private static let ribbon: Float = 0.8
     private static let radius: Float = 2.1
+    /// How much farther out each row hangs than the one above it, as a share of the photo's size. Rows overlap when a lot of
+    /// years squeeze the tower. In one plane, which photo is on top would change with every move of your head.
+    private static let shingle: Float = 0.02
 
     static func yearIndex(_ library: PhotoLibrary, focus: Double) -> Int {
         let i = min(max(Int(focus.rounded()), 0), library.count - 1)
@@ -186,8 +189,9 @@ public enum SpaceLayout {
             for i in year.range {
                 let rank = i - year.range.lowerBound, column = rank / rows, row = rank % rows
                 let share = Float(column) / Float(columns), delta = Float(ordinal) + share - center
-                let q = shrink(delta), tile = pow(q, 0.85), around = share * 2 * .pi, out = radius * (0.35 + 0.65 * q)
-                let step = (Float(rows - 1) / 2 - Float(row)) * 0.85 * size * tile
+                let q = shrink(delta), tile = pow(q, 0.85), around = share * 2 * .pi
+                let below = Float(row) - Float(rows - 1) / 2, step = -below * 0.85 * size * tile
+                let out = radius * (0.35 + 0.65 * q) + below * shingle * size * tile
                 let wide = library.photos[i].aspect > 2 ? Float(0.75) : 1
                 poses[i] = TilePose(
                     position: [sin(around) * out, (climb(delta) + step) * fit.scale + fit.shift, cos(around) * out],

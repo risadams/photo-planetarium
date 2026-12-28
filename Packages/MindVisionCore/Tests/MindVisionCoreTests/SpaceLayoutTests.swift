@@ -95,6 +95,26 @@ private func visibility(_ poses: [TilePose], aspects: [Float], step: Int = 1) ->
         }
     }
 
+    /// Two photos that overlap in one plane flicker, because which is on top comes down to rounding. That has to hold when either
+    /// of them is a sharp one, which hangs a little in front of where its small copy was.
+    @Test(arguments: [Array(repeating: 100, count: 12), Array(repeating: 40, count: 40), [3, 0, 1, 40, 200, 400, 1_500]], [0.0, 0.5, 1])
+    func overlappingPhotosInTheSpiralAreNeverInOnePlane(_ counts: [Int], _ when: Double) {
+        let library = library(counts), eye = -Arrangement.spiral.pivot
+        var field = TileField()
+        field.reset(to: SpaceLayout.poses(for: library, in: .spiral, focus: when * Double(library.count - 1)), aspects: library.photos.map(\.aspect))
+        let half = library.photos.map { $0.aspect >= 1 ? SIMD2<Float>(0.5, 0.5 / $0.aspect) : SIMD2(0.5 * $0.aspect, 0.5) }, facing = library.photos.indices.map { field.facing($0, eye: eye) }
+        var overlapping = 0, flat = 0
+        for a in library.photos.indices {
+            for b in library.photos.indices.dropFirst(a + 1) where simd_dot(facing[a].columns.2, facing[b].columns.2) > 0.9999 {
+                let between = facing[a].transpose * (field.position[b] - field.position[a]), reach = half[a] * field.size[a] + half[b] * field.size[b]
+                guard abs(between.x) < reach.x, abs(between.y) < reach.y else { continue }
+                overlapping += 1
+                if abs(between.z) < 2 * max(field.lift(a), field.lift(b)) { flat += 1 }
+            }
+        }
+        #expect(overlapping > 100 && flat == 0, "\(flat) of \(overlapping)")
+    }
+
     @Test func yearNamesNeverPileUp() {
         for focus in [0.0, 600, 1_199] {
             let marks = SpaceLayout.marks(for: library(), in: .spiral, focus: focus)
