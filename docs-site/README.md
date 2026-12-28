@@ -54,7 +54,7 @@ xcrun simctl launch booted com.risadams.mindvision -demo sphere -sample 100
 xcrun simctl io booted recordVideo sphere.mov
 ```
 
-`-demo` also takes `spiral` and `islands`. Each film in the docs is a 16:9 cut of the middle of the picture, 1600 by 900 at 30 frames a second, with a still from it as its poster:
+For the other two, use `-demo spiral -arrangement spiral` and `-demo islands -arrangement place`. The tour plays in whichever arrangement the app starts in, so it needs both. Each film in the docs is a 16:9 cut of the middle of the picture, 1600 by 900 at 30 frames a second, with a still from it as its poster:
 
 ```sh
 ffmpeg -ss 3 -i sphere.mov -t 21.2 -an -vf "crop=3328:1872:256:0,scale=1600:900,fps=30,format=yuv420p" -c:v libx264 -preset slow -crf 25 -movflags +faststart film-sphere.mp4
