@@ -46,15 +46,32 @@ private func day(_ text: String) -> Date { try! Date(text + "T12:00:00Z", strate
         PhotoItem(id: "0", date: day("2019-04-02"), aspect: 1, isFavorite: true, place: "Kyoto", albums: ["Good meals"]),
         PhotoItem(id: "1", date: day("2021-05-02"), aspect: 1, kind: .spatial, place: "São Paulo"),
         PhotoItem(id: "2", date: day("2021-06-02"), aspect: 1, kind: .screenshot),
+        PhotoItem(id: "3", date: day("2022-06-02"), aspect: 1, place: "Winston-Salem", albums: ["Trip/Paris"]),
+        PhotoItem(id: "4", date: day("2023-06-02"), aspect: 1, place: "Coeur d'Alene"),
     ], calendar: gmt)
 
     @Test(arguments: [
         ("kyoto", [0]), ("Kyoto in April", [0]), ("sao paulo", [1]), ("2021", [1, 2]), ("photos from 2021 june", [2]), ("favorites", [0]), ("favourites", [0]),
         ("spatial", [1]), ("meals", [0]), ("oto", []), ("nowhere", []),
+        ("Winston-Salem", [3]), ("winston salem", [3]), ("salem", [3]), ("paris", [3]), ("Coeur d'Alene", [4]), ("alene", [4]),
     ] as [(String, [Int])])
     func finds(_ query: String, _ expected: [Int]) { #expect(Finder(library: library).matches(query) == expected) }
 
     @Test(arguments: ["", "   ", "the", "photos of"]) func nothingToLookFor(_ query: String) { #expect(Finder(library: library).matches(query) == nil) }
+
+    @Test func resultsComeInFixedPagesFromTheNewest() {
+        let matches = Array(stride(from: 3, to: 3_000, by: 6))
+        #expect(matches.count == 500)
+        #expect(Finder.page(of: matches, around: 9_999) == 300..<500)
+        #expect(Finder.page(of: matches, around: matches[300]) == 300..<500)
+        #expect(Finder.page(of: matches, around: matches[300] - 1) == 100..<300)
+        #expect(Finder.page(of: matches, around: matches[99]) == 0..<100)
+        #expect(Finder.page(of: matches, around: -5) == 0..<100)
+        #expect(Finder.page(of: [4, 9], around: 6) == 0..<2 && Finder.page(of: [], around: 6).isEmpty)
+        // Every match is on some page.
+        #expect(Set(matches.indices.flatMap { Array(Finder.page(of: matches, around: matches[$0])) }).count == 500)
+        #expect(matches.indices.allSatisfy { Finder.page(of: matches, around: matches[$0]).contains($0) })
+    }
 }
 
 @Suite struct MoveStoreTests {

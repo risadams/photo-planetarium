@@ -25,7 +25,7 @@ To run on a headset, pick your team under Signing & Capabilities first. The proj
 | To | With your hands | Or in the controls |
 | :--- | :--- | :--- |
 | Open a photo | Look at it and pinch. Pinch empty space to close it. | |
-| Move a photo | Pinch it and carry it | Undo, Put all back |
+| Move a photo | Pinch it and carry it | Open it, then Hang closer or Hang farther. Undo, Put all back |
 | Turn the space | Pinch empty space and drag | Look left, Look right, Drift |
 | Change years | Pinch with both hands and spread them | Year |
 | Bring your room back | Double-click the Digital Crown | Your room |
@@ -38,7 +38,7 @@ There are three arrangements.
 | All around you, nearest in time is nearest to you | One loop per year, climbing | One pile per place, album or kind |
 | ![Sphere](docs/sphere.jpg) | ![Time spiral](docs/spiral.jpg) | ![Islands](docs/islands.jpg) |
 
-Open a photo and you can gather everything else from that week underneath it.
+Open a photo and you can gather others from that week underneath it, up to 16.
 
 ![An open photo with the rest of its week below](docs/open.jpg)
 
@@ -99,6 +99,8 @@ xcrun simctl launch booted com.risadams.mindvision -sample 100 -arrangement spir
 | `-open 1199` | Opens a photo by its position, oldest first. Add `-week 1` to gather its week. |
 | `-hands 1` | Runs the tap, carry, undo and turn checks and logs each result |
 | `-timing 1` | Logs how much of each frame the app uses |
+| `-pull 1` | Slides through every year and back |
+| `-cancels 1` | Asks for 200 pictures, gives up on them, and logs that every request came back. Needs `-enter 1`. |
 
 ## License
 

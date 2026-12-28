@@ -47,6 +47,14 @@ public struct TileField: Sendable {
         isSettled = true
     }
 
+    /// Moves every photo, and where it's headed, into another frame of reference. Nothing appears to move.
+    public mutating func remap(_ change: (SIMD3<Float>) -> SIMD3<Float>) {
+        for i in target.indices {
+            position[i] = change(position[i])
+            target[i].position = change(target[i].position)
+        }
+    }
+
     private mutating func place(_ i: Int, _ pose: TilePose) {
         position[i] = pose.position
         size[i] = pose.size

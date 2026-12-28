@@ -21,6 +21,17 @@ import simd
         #expect(frames > 30 && frames < 300, "\(frames) frames")
     }
 
+    @Test func changingTheFrameOfReferenceMovesNothing() {
+        var field = field([TilePose(position: [0, 0, -2], size: 0.3)])
+        field.aim(at: [TilePose(position: [1, 0, -2], size: 0.3)])
+        field.step(0.05)
+        let before = field.position[0], pivot = SIMD3<Float>(0, 0, -4.6)
+        field.remap { $0 - pivot }
+        #expect(simd_distance(field.position[0] + pivot, before) < 1e-5 && field.target[0].position == [1, 0, 2.6])
+        while field.step(1 / 90) {}
+        #expect(simd_distance(field.position[0] + pivot, [1, 0, -2]) < 1e-5)
+    }
+
     @Test func aStalledFrameNeverOvershoots() {
         var field = field([TilePose(position: [0, 0, -2], size: 0.3)])
         field.aim(at: [TilePose(position: [1, 0, -2], size: 0.3)])

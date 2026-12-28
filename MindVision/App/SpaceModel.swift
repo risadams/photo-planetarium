@@ -15,16 +15,19 @@ final class SpaceModel {
     private(set) var isSample = false
     private(set) var library = PhotoLibrary.empty
     private(set) var hasChanges = false
-    /// How many small copies have arrived in the space.
-    var thumbnailsReady = 0
+    /// Place names are still on their way.
+    private(set) var isNaming = false
     @ObservationIgnored private(set) var source: any PhotoSource = SampleSource(perYear: 0)
     @ObservationIgnored private var finder = Finder(library: .empty)
     @ObservationIgnored private var watcher: LibraryWatcher?
     @ObservationIgnored private var naming: Task<Void, Never>?
+    @ObservationIgnored private var indexing: Task<Void, Never>?
 
     // MARK: The space
 
     var isInside = false
+    /// The controls were closed, or left behind out of sight. The space offers them back.
+    var controlsAreAway = false
     private(set) var arrangement = Arrangement.sphere
     private(set) var grouping = Grouping.place
     /// Which photo is closest, as a position in the library.
@@ -34,6 +37,10 @@ final class SpaceModel {
     private(set) var matches: [Int]?
     private(set) var open: Int?
     private(set) var week: [Int] = []
+    /// How many photos there are from that week, gathered or not.
+    private(set) var weekTotal = 0
+    /// The open photo's full picture couldn't be fetched, and we're trying again.
+    var isOpenStuck = false
     private(set) var moves = MoveStore()
     var isDrifting = false
     /// How much of your room shows behind the photos, 0 to 1.
@@ -47,12 +54,22 @@ final class SpaceModel {
     /// The renderer lays everything out again when these change.
     @ObservationIgnored private(set) var layoutRevision = 0
     @ObservationIgnored private(set) var libraryRevision = 0
+    /// Photos have new names to read out.
+    @ObservationIgnored private(set) var namesRevision = 0
+    /// Which way you're looking, from the renderer.
+    @ObservationIgnored var headYaw: () -> Float = { 0 }
     /// Set when the change is big enough that Reduce Motion should fade rather than fly.
     @ObservationIgnored var isBigChange = false
-    /// Which way you were turned when the results gathered, so they stay put if you turn afterward.
+    /// Which way the space was turned, and you were, when the results gathered, so they stay put if either turns afterward.
     @ObservationIgnored private var gatherHeading: Float = 0
-    /// Photos picked up while finding stay where they're put instead of snapping back to the results.
-    @ObservationIgnored private var placedWhileFinding: Set<Int> = []
+    @ObservationIgnored private var gatherYaw: Float = 0
+    /// Photos picked up while finding stay where they're put instead of snapping back to the results. Each arrangement has its
+    /// own, like the moves themselves.
+    @ObservationIgnored private var placed: [String: Set<Int>] = [:]
+    private var placedWhileFinding: Set<Int> {
+        get { placed[arrangement.key] ?? [] }
+        set { placed[arrangement.key] = newValue }
+    }
 
     // MARK: Opening the library
 
@@ -80,51 +97,70 @@ final class SpaceModel {
         guard !isReading else { return }
         isReading = true
         defer { isReading = false }
-        let ticket = nextTicket(), source = PhotoKitSource(), limited = PHPhotoLibrary.authorizationStatus(for: .readWrite) == .limited
-        let library = await Self.arrange(source.items())
-        guard ticket == latestTicket else { return }
-        isSample = false
-        adopt(library, from: source, moves: "moves.json")
-        access = library.isEmpty ? (limited ? .limited : .empty) : limited ? .limited : .ready
+        // Watch before reading, so a photo that lands in the middle isn't missed.
+        hasChanges = false
         watcher?.stop()
         watcher = LibraryWatcher { [weak self] in self?.hasChanges = true }
+        let ticket = nextTicket(), source = PhotoKitSource(), limited = PHPhotoLibrary.authorizationStatus(for: .readWrite) == .limited
+        let namer = PlaceNamer(), (library, finder) = await Self.arrange(namer.withKnownNames(source.items()))
+        guard ticket == latestTicket else { return }
+        isSample = false
+        adopt(library, finder, from: source, moves: "moves.json")
+        access = library.isEmpty ? (limited ? .limited : .empty) : limited ? .limited : .ready
+        isNaming = true
         naming = Task { [weak self] in
-            await PlaceNamer().name(library.photos) { names in
+            await namer.name(library.photos) { names in
                 // Names go by position, so they're no use to a library that has since been swapped for another.
                 if !Task.isCancelled { self?.setPlaces(names) }
             }
+            // Search only knows the last names once they're indexed.
+            await self?.indexing?.value
+            if !Task.isCancelled { self?.isNaming = false }
         }
     }
 
     func useSample(perYear: Int = 100) async {
-        let ticket = nextTicket(), source = SampleSource(perYear: perYear), library = await Self.arrange(source.items())
+        let ticket = nextTicket(), source = SampleSource(perYear: perYear), (library, finder) = await Self.arrange(source.items())
         guard ticket == latestTicket else { return }
         isSample = true
         watcher?.stop()
         watcher = nil
-        adopt(library, from: source, moves: "sample-moves.json")
+        hasChanges = false
+        adopt(library, finder, from: source, moves: "sample-moves.json")
         access = .ready
     }
 
-    nonisolated private static func arrange(_ items: [PhotoItem]) async -> PhotoLibrary {
-        await Task.detached(priority: .userInitiated) { PhotoLibrary(photos: items) }.value
+    nonisolated private static func arrange(_ items: [PhotoItem]) async -> (PhotoLibrary, Finder) {
+        await Task.detached(priority: .userInitiated) { let library = PhotoLibrary(photos: items); return (library, Finder(library: library)) }.value
     }
 
-    private func adopt(_ library: PhotoLibrary, from source: any PhotoSource, moves file: String) {
+    private func adopt(_ library: PhotoLibrary, _ finder: Finder, from source: any PhotoSource, moves file: String) {
         naming?.cancel()
+        indexing?.cancel()
+        isNaming = false
         let was = self.library.isEmpty ? nil : self.library.photos[Int(focus.rounded())].id
+        let wasAhead = SpaceLayout.heading(toward: Int(focus.rounded()), of: self.library, in: arrangement)
         self.library = library
         self.source = source
-        finder = Finder(library: library)
+        self.finder = finder
         movesFile = .applicationSupportDirectory.appending(path: file)
         moves = (try? MoveStore(contentsOf: movesFile)) ?? MoveStore()
-        hasChanges = false
-        thumbnailsReady = 0
         open = nil
         week = []
-        focus = Double(was.flatMap(library.index(of:)) ?? max(library.count - 1, 0))
-        if was == nil { heading = SpaceLayout.heading(toward: Int(focus), of: library, in: arrangement) }
-        if !hasAlbums, grouping == .album { grouping = .place }
+        let kept = was.flatMap(library.index(of:))
+        focus = Double(kept ?? max(library.count - 1, 0))
+        if !hasAlbums {
+            if grouping == .album { grouping = .place }
+            if arrangement == .islands(.album) { arrangement = .islands(.place) }
+        }
+        let ahead = SpaceLayout.heading(toward: Int(focus.rounded()), of: library, in: arrangement)
+        if kept == nil { heading = ahead } else {
+            // Older photos arriving move everything along. Turn by as much, so what was in front of you still is.
+            heading += ahead - wasAhead
+            gatherHeading += ahead - wasAhead
+        }
+        // Positions in the library mean something else now.
+        placed = [:]
         search(query)
         libraryRevision += 1
         layoutRevision += 1
@@ -133,8 +169,24 @@ final class SpaceModel {
 
     private func setPlaces(_ names: [Int: String]) {
         library.setPlaces(names)
-        finder = Finder(library: library)
-        if matches != nil { search(query) } else if arrangement == .islands(.place) { changed(big: true) }
+        namesRevision += 1
+        if arrangement == .islands(.place) { changed() }
+        // Reading every photo's words again takes a moment in a big library, so not here.
+        indexing?.cancel()
+        let library = library
+        indexing = Task { [weak self] in
+            let finder = await Task.detached(priority: .utility) { Finder(library: library) }.value
+            guard let self, !Task.isCancelled else { return }
+            self.finder = finder
+            let found = finder.matches(query)
+            guard found != matches else { return }
+            // More of the same results, so nothing you've set aside goes back and the wall stays where it is. If there wasn't
+            // a wall yet, it goes up in front of you.
+            let isFirst = matches?.isEmpty ?? true
+            matches = found
+            if isFirst { gatherInFront() }
+            changed(big: isFirst)
+        }
     }
 
     var hasAlbums: Bool { library.photos.contains { !$0.albums.isEmpty } }
@@ -152,7 +204,7 @@ final class SpaceModel {
         closePhoto()
         arrangement = next
         heading = SpaceLayout.heading(toward: Int(focus.rounded()), of: library, in: next)
-        gatherHeading = heading
+        gatherInFront()
         changed(big: true)
         facingChanged()
     }
@@ -172,10 +224,33 @@ final class SpaceModel {
         facingChanged()
     }
 
-    /// One year older or newer, for anyone who'd rather press than pull.
-    func stepYear(_ by: Int) { yearPosition = min(max(yearPosition + Double(by), 0), Double(library.years.count) - 0.001) }
+    /// One year older or newer, for anyone who'd rather press than pull. When there are more results than fit in front of you,
+    /// one wall of them at a time, or some would never come up.
+    func stepYear(_ by: Int) {
+        if let page = resultsPage, let matches, matches.count > page.count {
+            if by < 0, page.lowerBound > 0 { goTo(matches[page.lowerBound - 1]) }
+            if by > 0, page.upperBound < matches.count { goTo(matches[page.upperBound]) }
+            return
+        }
+        yearPosition = min(max(yearPosition + Double(by), 0), Double(library.years.count) - 0.001)
+    }
 
-    func look(_ radians: Float) { pendingLook += radians }
+    /// Looks right by this much, or left if it's negative.
+    func look(_ radians: Float) {
+        guard open == nil else { return }
+        pendingLook += radians * arrangement.turnSign
+    }
+
+    /// Coming in, or holding the Digital Crown, puts "ahead" wherever you're facing now. What's in front of you comes too.
+    func recentered() {
+        gatherInFront()
+        if matches != nil || open != nil { changed() }
+    }
+
+    private func gatherInFront() {
+        gatherHeading = heading
+        gatherYaw = headYaw()
+    }
 
     func turn(to heading: Float) {
         self.heading = heading
@@ -191,8 +266,12 @@ final class SpaceModel {
 
     func openPhoto(_ index: Int) {
         guard library.photos.indices.contains(index), open != index else { return }
+        // Picking another from the gathered week trades places with it.
+        if let was = open, week.contains(index) { week = (week.filter { $0 != index } + [was]).sorted() } else { week = [] }
         open = index
-        if !week.contains(index) { week = [] }
+        isOpenStuck = false
+        // A turn that's still easing out would carry the photo away from its details.
+        pendingLook = 0
         changed()
     }
 
@@ -200,6 +279,7 @@ final class SpaceModel {
         guard open != nil else { return }
         open = nil
         week = []
+        isOpenStuck = false
         changed()
     }
 
@@ -219,20 +299,28 @@ final class SpaceModel {
     func toggleWeek() {
         guard let open else { return }
         week = week.isEmpty ? library.neighbors(of: open, limit: 16) : []
+        weekTotal = library.neighbors(of: open, limit: .max).count
         changed()
     }
 
     // MARK: Finding
 
     func search(_ text: String) {
+        if text != query {
+            placed = [:]
+            // Results gather where the open photo is.
+            if !text.isEmpty { closePhoto() }
+        }
         query = text
-        placedWhileFinding = []
         let found = finder.matches(text)
         guard found != matches else { return }
         matches = found
-        gatherHeading = heading
+        gatherInFront()
         changed(big: true)
     }
+
+    /// Which of the results are in front of you.
+    var resultsPage: Range<Int>? { matches.map { Finder.page(of: $0, around: Int(focus.rounded())) } }
 
     // MARK: Moving photos
 
@@ -248,7 +336,26 @@ final class SpaceModel {
     }
     func putBack(_ index: Int) { moves.putBack(library.photos[index].id, in: arrangement); placedWhileFinding.remove(index); movesChanged() }
     func putAllBack() { moves.putAllBack(in: arrangement); placedWhileFinding = []; movesChanged() }
-    func undoMove() { moves.undo(in: arrangement); placedWhileFinding = []; movesChanged() }
+    func undoMove() { moves.undo(in: arrangement); placedWhileFinding = placedWhileFinding.filter(isMoved); movesChanged() }
+
+    /// For anyone who'd rather press than carry. Closes the photo, so you can see where it went.
+    func nudge(_ index: Int, closer: Bool) {
+        guard library.photos.indices.contains(index) else { return }
+        closePhoto()
+        // One at a time, so two quick presses are two steps.
+        let earlier = nudging, revision = libraryRevision
+        nudging = Task { [weak self] in
+            await earlier?.value
+            guard let request = self?.request else { return }
+            let pose = await Task.detached(priority: .userInitiated) { request.layout().poses[index] }.value
+            guard let self, revision == libraryRevision, request.arrangement == arrangement else { return }
+            let eye = simd_quatf(angle: -heading, axis: [0, 1, 0]).act(-arrangement.pivot)
+            let next = pose.nudged(closer: closer, from: eye)
+            // As close as it goes already? Then there's nothing to undo.
+            if simd_distance(next.position, pose.position) > 0.001 { move(index, to: next) }
+        }
+    }
+    @ObservationIgnored private var nudging: Task<Void, Never>?
 
     private func movesChanged() {
         try? moves.write(to: movesFile)
@@ -258,7 +365,7 @@ final class SpaceModel {
     // MARK: Where everything belongs right now
 
     var request: LayoutRequest {
-        LayoutRequest(library: library, arrangement: arrangement, focus: focus, moves: moves.moves(in: arrangement), matches: matches, placed: placedWhileFinding, heading: gatherHeading)
+        LayoutRequest(library: library, arrangement: arrangement, focus: focus, moves: moves.moves(in: arrangement), matches: matches, placed: placedWhileFinding, heading: gatherHeading, yaw: gatherYaw)
     }
 }
 
@@ -271,18 +378,20 @@ struct LayoutRequest: Sendable {
     let matches: [Int]?
     let placed: Set<Int>
     let heading: Float
+    let yaw: Float
 
-    func poses() -> [TilePose] {
-        var poses = SpaceLayout.poses(for: library, in: arrangement, focus: focus)
+    func layout() -> (poses: [TilePose], marks: [Mark]) {
+        var (poses, marks) = SpaceLayout.layout(for: library, in: arrangement, focus: focus)
         for (id, pose) in moves { if let i = library.index(of: id) { poses[i] = pose } }
         // Nothing found? Then nothing moves.
-        guard let matches, !matches.isEmpty else { return poses }
-        var found = SpaceLayout.gather(matches.filter { !placed.contains($0) }, over: poses, in: arrangement, heading: heading) { library.photos[$0].aspect }
+        guard let matches, !matches.isEmpty else { return (poses, marks) }
+        let page = Finder.page(of: matches, around: Int(focus.rounded())), waiting = Array(matches[..<page.lowerBound] + matches[page.upperBound...])
+        var found = SpaceLayout.gather(matches[page].filter { !placed.contains($0) }, waiting: waiting, over: poses, in: arrangement, heading: heading, yaw: yaw) { library.photos[$0].aspect }
         for i in placed {
             found[i] = poses[i]
             found[i].dimmed = false
         }
-        return found
+        return (found, marks)
     }
 }
 
@@ -310,10 +419,20 @@ extension SpaceModel {
     var findingText: String? {
         guard let matches else { return nil }
         switch matches.count {
-        case 0: return "Nothing matches. Try a place, a month, a year or an album."
+        case 0: return isNaming ? "Nothing yet, but I'm still looking up your places." : "Nothing matches. Try a place, a month, a year or an album."
         case 1: return "1 photo, right in front of you"
-        default: return "\(matches.count.formatted()) photos, gathered in front of you"
+        case ...Finder.perPage: return "\(matches.count.formatted()) photos, gathered in front of you"
+        default:
+            return "\(matches.count.formatted()) photos. Showing \(pageText ?? ""). Slide Year for more."
         }
+    }
+
+    /// "1,101 to 1,300, from 2021", when there are more results than fit in front of you.
+    var pageText: String? {
+        guard let matches, let page = resultsPage, matches.count > page.count else { return nil }
+        let first = page.lowerBound + 1, last = page.upperBound
+        let from = library.photos[matches[page.lowerBound]].date.formatted(.dateTime.year()), to = library.photos[matches[last - 1]].date.formatted(.dateTime.year())
+        return "\(first == last ? "number \(first)" : "\(first.formatted()) to \(last.formatted())"), from \(from == to ? from : "\(from) to \(to)")"
     }
 
     var countText: String {

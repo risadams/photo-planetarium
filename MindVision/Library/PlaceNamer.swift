@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import MapKit
 import MindVisionCore
+import Network
 
 /// Turns where photos were taken into names you'd say out loud. Photos only gives coordinates, so this asks Apple Maps,
 /// once per neighborhood rather than once per photo, and keeps the answers.
@@ -21,47 +22,78 @@ actor PlaceNamer {
         known = (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: file))) ?? [:]
     }
 
-    /// Calls back with names by photo index: everything already known at once, then the rest as they're found, busiest places first.
+    /// The same photos, with every name we already have. Doing this before anything's laid out or indexed means a search for a
+    /// place, and an island for each, are right from the start.
+    func withKnownNames(_ photos: [PhotoItem]) -> [PhotoItem] {
+        photos.map { photo in
+            guard let spot = photo.coordinate, let name = known[Cell(spot).key], !name.isEmpty else { return photo }
+            var photo = photo
+            photo.place = name
+            return photo
+        }
+    }
+
+    /// Calls back with the names we didn't have, by photo index, as they're found. Busiest places first.
     func name(_ photos: [PhotoItem], found: @MainActor ([Int: String]) -> Void) async {
         var cells: [Cell: [Int]] = [:]
         for (i, photo) in photos.enumerated() { if let c = photo.coordinate { cells[Cell(c), default: []].append(i) } }
-        var ready: [Int: String] = [:]
-        for (cell, members) in cells { if let name = known[cell.key], !name.isEmpty { for i in members { ready[i] = name } } }
-        if !ready.isEmpty { await found(ready) }
 
         // The first few names show up within seconds. After that they come in bigger handfuls, so the islands aren't forever
         // rearranging themselves. Each handful is saved, so leaving early doesn't mean starting over.
-        var batch: [Int: String] = [:], misses = 0, asked = 0, handful = 3
-        for (cell, members) in cells.sorted(by: { $0.value.count > $1.value.count }) where known[cell.key] == nil {
-            if Task.isCancelled { return }
+        var line = cells.filter { known[$0.key.key] == nil }.sorted { $0.value.count > $1.value.count }.map { (cell: $0.key, members: $0.value, tries: 0) }
+        var batch: [Int: String] = [:], asked = 0, handful = 3, wait = 20.0
+        while !line.isEmpty, !Task.isCancelled {
+            var next = line.removeFirst()
             do {
-                let request = MKReverseGeocodingRequest(location: cell.location)
+                let item = try await MKReverseGeocodingRequest(location: next.cell.location)?.mapItems.first
                 // Maps isn't consistent here: a street in Lisbon can come back as Lisboa while the river beside it says Lisbon,
                 // whatever preferredLocale says. Those end up as two islands.
-                let item = try await request?.mapItems.first
                 let name = item?.addressRepresentations?.cityName ?? item?.addressRepresentations?.regionName ?? item?.name ?? ""
                 // An empty answer is still an answer: open sea stays open sea.
-                known[cell.key] = name
-                misses = 0
-                if !name.isEmpty { for i in members { batch[i] = name } }
+                known[next.cell.key] = name
+                if !name.isEmpty { for i in next.members { batch[i] = name } }
+                wait = 20
+            } catch let error as MKError where error.code == .placemarkNotFound {
+                known[next.cell.key] = ""
             } catch {
-                // Maps limits how often you can ask. Back off, and give up for now if it keeps saying no.
-                misses += 1
-                if misses >= 4 { break }
-                try? await Task.sleep(for: .seconds(20 * misses))
+                await handOver(batch, to: found)
+                batch = [:]
+                asked = 0
+                if await wasOnline() {
+                    // Maps wants us to slow down, or doesn't like this one.
+                    next.tries += 1
+                    try? await Task.sleep(for: .seconds(wait))
+                    wait = min(wait * 2, 300)
+                }
+                // To the back of the line, so it can't hold up the rest.
+                if next.tries < 6 { line.append(next) }
+                continue
             }
             asked += 1
             if asked >= handful {
-                save()
-                if !batch.isEmpty { await found(batch) }
+                await handOver(batch, to: found)
                 batch = [:]
                 asked = 0
                 handful = min(handful * 2, 24)
             }
             try? await Task.sleep(for: .seconds(1.3))
         }
+        await handOver(batch, to: found)
+    }
+
+    /// If there's no connection, waits for one, however long that takes. A long flight shouldn't cost anyone their place names.
+    private func wasOnline() async -> Bool {
+        var wasOnline = true
+        for await path in NWPathMonitor() {
+            if path.status == .satisfied { break }
+            wasOnline = false
+        }
+        return wasOnline
+    }
+
+    private func handOver(_ names: [Int: String], to found: @MainActor ([Int: String]) -> Void) async {
         save()
-        if !batch.isEmpty, !Task.isCancelled { await found(batch) }
+        if !names.isEmpty, !Task.isCancelled { await found(names) }
     }
 
     private func save() {

@@ -7,37 +7,50 @@ struct ControlsView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.dismissImmersiveSpace) private var dismissImmersiveSpace
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var height = 340.0
+    @ScaledMetric(relativeTo: .callout) private var yearWidth = 56.0
+    @ScaledMetric(relativeTo: .body) private var pickerWidth = 400.0
     @State private var query = ""
     @State private var showsHelp = false
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 18) {
-                HStack(spacing: 20) {
-                    Picker("Arrangement", selection: shape) {
-                        Text("Sphere").tag(Shape.sphere)
-                        Text("Time spiral").tag(Shape.spiral)
-                        Text("Islands").tag(Shape.islands)
+            ScrollView {
+                VStack(spacing: 18) {
+                    HStack(spacing: 20) {
+                        Picker("Arrangement", selection: shape) {
+                            Text("Sphere").tag(Shape.sphere)
+                            Text("Time spiral").tag(Shape.spiral)
+                            Text("Islands").tag(Shape.islands)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: min(pickerWidth, 620))
+                        Spacer(minLength: 0)
+                        Group {
+                            Button("Look left", systemImage: "arrow.turn.up.left") { model.look(-Self.look) }
+                            Button("Look right", systemImage: "arrow.turn.up.right") { model.look(Self.look) }
+                        }
+                        // An open photo stays put, so there's nothing to turn.
+                        .disabled(model.open != nil)
+                        Toggle("Drift", systemImage: "wind", isOn: Bindable(model).isDrifting).toggleStyle(.button)
+                            .help("Drift: let the space turn slowly by itself")
                     }
-                    .pickerStyle(.segmented)
-                    .frame(width: 400)
-                    Spacer(minLength: 0)
-                    Button("Look left", systemImage: "arrow.turn.up.left") { model.look(-Self.look) }
-                    Button("Look right", systemImage: "arrow.turn.up.right") { model.look(Self.look) }
-                    Toggle("Drift", systemImage: "wind", isOn: Bindable(model).isDrifting).toggleStyle(.button)
-                        .help("Drift: let the space turn slowly by itself")
-                }
-                .labelStyle(.iconOnly)
-                .buttonBorderShape(.circle)
+                    .labelStyle(.iconOnly)
+                    .buttonBorderShape(.circle)
 
-                HStack(spacing: 28) {
-                    yearSlider
-                    roomSlider
+                    // Side by side, until the words need the width.
+                    (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 18)) : AnyLayout(HStackLayout(spacing: 28))) {
+                        yearSlider
+                        roomSlider
+                    }
+                    status
                 }
-                status
+                .padding(.horizontal, 32)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 24)
+            .scrollBounceBehavior(.basedOnSize)
             .navigationTitle("MindVision")
             .searchable(text: $query, prompt: Text(model.searchExample))
             .searchDictationBehavior(.inline(activation: .onLook))
@@ -46,7 +59,7 @@ struct ControlsView: View {
                 ToolbarItem(placement: .topBarTrailing) { Button("Leave") { Task { await dismissImmersiveSpace() } } }
             }
         }
-        .frame(width: 960, height: 340)
+        .frame(width: 960, height: min(height, 620))
         .inkGlass()
         .sheet(isPresented: $showsHelp) { HandsAndEyesView() }
         .onAppear { query = model.query }
@@ -56,13 +69,12 @@ struct ControlsView: View {
             if !Task.isCancelled { model.search(query) }
         }
         .onChange(of: model.query) { if model.query != query { query = model.query } }
-        .onChange(of: model.isInside) {
-            // Leaving, whether by our button, the Digital Crown or the system, always lands on the first screen.
-            guard !model.isInside else { return }
-            openWindow(id: SceneID.welcome)
-            dismissWindow(id: SceneID.controls)
-        }
-        .onDisappear { if model.isInside { Task { await dismissImmersiveSpace() }; openWindow(id: SceneID.welcome) } }
+        // Closing the last window only sends it to the background, and so does turning your back on it for a minute. Either way
+        // you're still in the space, so the space offers these back rather than throwing you out.
+        .onChange(of: scenePhase, initial: true) { model.controlsAreAway = model.isInside && scenePhase == .background }
+        .onDisappear { model.controlsAreAway = model.isInside }
+        // Watching the query too, so a second search that comes out the same still says so.
+        .onChange(of: [model.query, model.findingText]) { if let found = model.findingText { AccessibilityNotification.Announcement(found).post() } }
     }
 
     private static let look: Float = 0.55
@@ -82,9 +94,9 @@ struct ControlsView: View {
         HStack(spacing: 14) {
             Text("Year").font(Brand.text(17)).foregroundStyle(Brand.inkSoft)
             Slider(value: Bindable(model).yearPosition, in: 0...max(Double(model.library.years.count) - 0.001, 0.001)) { Text("Year") }
-                .accessibilityValue(year)
+                .accessibilityValue(model.pageText.map { "Results \($0)" } ?? year)
                 .accessibilityAdjustableAction { model.stepYear($0 == .increment ? 1 : -1) }
-            Text(year).font(Brand.number(18)).foregroundStyle(Brand.ink).frame(width: 56, alignment: .trailing)
+            Text(year).font(Brand.number(18)).foregroundStyle(Brand.ink).frame(width: yearWidth, alignment: .trailing)
         }
         .disabled(model.library.count < 2)
     }
@@ -98,34 +110,49 @@ struct ControlsView: View {
         .frame(width: 320)
     }
 
-    @ViewBuilder private var status: some View {
-        HStack(spacing: 16) {
-            if let finding = model.findingText {
-                Text(finding).font(Brand.label(18)).foregroundStyle(Brand.ink)
-                Spacer(minLength: 0)
-                Button("Clear") { query = ""; model.search("") }
-            } else if case .islands = model.arrangement {
-                Text("One island for each").font(Brand.text(17)).foregroundStyle(Brand.inkSoft)
-                Picker("One island for each", selection: Binding { model.grouping } set: { model.arrange(.islands($0)) }) {
-                    Text("Place").tag(Grouping.place)
-                    if model.hasAlbums { Text("Album").tag(Grouping.album) }
-                    Text("Kind").tag(Grouping.kind)
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 320)
-                Spacer(minLength: 0)
-            } else {
-                Text(model.note).font(Brand.note(28)).foregroundStyle(Brand.rosePale)
-                Spacer(minLength: 0)
+    /// One line if it fits, two if it doesn't.
+    private var status: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) { about; Spacer(minLength: 0); changes }
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 16) { about; Spacer(minLength: 0) }
+                HStack(spacing: 16) { changes; Spacer(minLength: 0) }
             }
-            if model.movedCount > 0 || model.canUndo {
-                Text(model.movedCount == 0 ? "Everything's back in place" : model.movedCount == 1 ? "1 moved" : "\(model.movedCount.formatted()) moved").font(Brand.text(17)).foregroundStyle(Brand.inkSoft)
-                Button("Undo") { model.undoMove() }.disabled(!model.canUndo)
-                if model.movedCount > 0 { Button("Put all back") { model.putAllBack() } }
-            }
-            if model.hasChanges { Button("Your library changed. Refresh") { Task { await model.readLibrary() } } }
         }
         .font(Brand.label(17))
-        .frame(height: 60)
+        .frame(minHeight: 60)
+    }
+
+    @ViewBuilder private var about: some View {
+        if let finding = model.findingText {
+            Text(finding).font(Brand.label(18)).foregroundStyle(Brand.ink)
+            Button("Clear") { query = ""; model.search("") }
+        } else if case .islands = model.arrangement {
+            Text("One island for each").font(Brand.text(17)).foregroundStyle(Brand.inkSoft)
+            Picker("One island for each", selection: Binding { model.grouping } set: { model.arrange(.islands($0)) }) {
+                Text("Place").tag(Grouping.place)
+                if model.hasAlbums { Text("Album").tag(Grouping.album) }
+                Text("Kind").tag(Grouping.kind)
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 320)
+            if model.isNaming, model.grouping == .place { Text("still naming places").font(Brand.note(24)).foregroundStyle(Brand.rosePale) }
+        } else {
+            Text(model.note).font(Brand.note(28)).foregroundStyle(Brand.rosePale)
+        }
+    }
+
+    @ViewBuilder private var changes: some View {
+        if model.movedCount > 0 || model.canUndo {
+            Text(model.movedCount == 0 ? "Everything's back in place" : model.movedCount == 1 ? "1 moved" : "\(model.movedCount.formatted()) moved").font(Brand.text(17)).foregroundStyle(Brand.inkSoft)
+            Button("Undo") { model.undoMove() }.disabled(!model.canUndo)
+            if model.movedCount > 0 { Button("Put all back") { model.putAllBack() } }
+        }
+        if model.isReading {
+            ProgressView()
+            Text("Reading your library").font(Brand.text(17)).foregroundStyle(Brand.inkSoft)
+        } else if model.hasChanges {
+            Button("Your library changed. Refresh") { Task { await model.readLibrary() } }
+        }
     }
 }

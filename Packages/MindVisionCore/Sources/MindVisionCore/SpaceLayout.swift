@@ -31,6 +31,14 @@ public enum SpaceLayout {
         }
     }
 
+    /// The photos and their labels together. The islands need the same work for both, so this does it once.
+    public static func layout(for library: PhotoLibrary, in arrangement: Arrangement, focus: Double) -> (poses: [TilePose], marks: [Mark]) {
+        guard !library.isEmpty else { return ([], []) }
+        guard case .islands(let grouping) = arrangement else { return (poses(for: library, in: arrangement, focus: focus), marks(for: library, in: arrangement, focus: focus)) }
+        let made = islands(library, by: grouping, focus: min(max(focus, 0), Double(library.count - 1)))
+        return (made.poses, made.islands.map(\.mark))
+    }
+
     /// How quickly photos recede. Solved so the whole library covers a steady share of the sphere, whether it holds a
     /// hundred photos or a hundred thousand: big libraries recede faster, so far photos still show between near ones.
     static func falloff(count: Int) -> Double {
@@ -191,7 +199,12 @@ public enum SpaceLayout {
 
     // MARK: Islands
 
-    struct Island { var name: String; var members: [Int]; var center: SIMD3<Float>; var radius: Float }
+    struct Island {
+        var name: String; var members: [Int]; var center: SIMD3<Float>; var radius: Float
+        var mark: Mark { Mark(id: "islands.\(name)", title: name, detail: members.count.formatted(), position: center + [0, 0.9 * radius + 0.1, 0]) }
+    }
+    /// About this many photos on top of an island are big enough to make out. The rest shrink toward the shore.
+    private static let onTop: Float = 60
     static let mostIslands = 12
 
     static func groupName(_ photo: PhotoItem, _ grouping: Grouping) -> String {
@@ -210,19 +223,20 @@ public enum SpaceLayout {
             let rest = ordered[(mostIslands - 1)...].flatMap(\.1)
             ordered = Array(ordered[..<(mostIslands - 1)]) + [("Everything else", rest)]
         }
-        let first = Float(ordered[0].1.count), others = Float(ordered.dropFirst().map(\.1.count).max() ?? 1)
-        let spacing = min(0.045, 0.85 / first.squareRoot(), 0.42 / others.squareRoot())
         var poses = [TilePose](repeating: TilePose(position: .zero, size: 0), count: library.count), result: [Island] = []
         for (g, group) in ordered.enumerated() {
             let around = Float(g - 1) / Float(max(1, ordered.count - 1)) * 2 * .pi + 0.35
             let center: SIMD3<Float> = g == 0 ? .zero : [sin(around) * 1.55, 0, cos(around) * 1.55]
             // Whatever's nearest in time to where you are sits on top.
             let members = group.1.sorted { abs(Double($0) - focus) == abs(Double($1) - focus) ? $0 > $1 : abs(Double($0) - focus) < abs(Double($1) - focus) }
-            let reach = spacing * Float(members.count).squareRoot()
+            // How far out the nth photo sits, in spacings. Every photo covers the same share of the ground around it.
+            func out(_ n: Float) -> Float { (onTop * log(1 + n / onTop)).squareRoot() }
+            let whole = out(Float(members.count)), spacing = min(0.045, (g == 0 ? 0.85 : 0.42) / whole), reach = spacing * whole
             for (n, i) in members.enumerated() {
-                let out = spacing * (Float(n) + 0.5).squareRoot(), angle = Float(n) * 2.399_963
-                let height = 0.9 * reach * (1 - (out * out) / (reach * reach))
-                poses[i] = TilePose(position: center + [cos(angle) * out, height, sin(angle) * out], size: spacing * (library.photos[i].aspect > 2 ? 2.1 : 1.7))
+                let away = spacing * out(Float(n) + 0.5), angle = Float(n) * 2.399_963
+                let height = 0.9 * reach * (1 - (away * away) / (reach * reach))
+                let size = spacing * (library.photos[i].aspect > 2 ? 2.1 : 1.7) / (1 + Float(n) / onTop).squareRoot()
+                poses[i] = TilePose(position: center + [cos(angle) * away, height, sin(angle) * away], size: size)
             }
             result.append(Island(name: group.0, members: members, center: center, radius: reach))
         }
@@ -232,8 +246,11 @@ public enum SpaceLayout {
     // MARK: Find
 
     /// Matches gather in a wall in front of you; everything else steps back and dims, but never leaves.
-    /// - Parameter heading: how far the space has been turned, so "in front" means in front of you now.
-    public static func gather(_ matches: [Int], over base: [TilePose], in arrangement: Arrangement, heading: Float, aspects: (Int) -> Float) -> [TilePose] {
+    /// - Parameters:
+    ///   - waiting: more matches than fit on the wall. They step back too, but stay lit.
+    ///   - heading: how far the space has been turned.
+    ///   - yaw: which way you're looking, in radians, positive to the left.
+    public static func gather(_ matches: [Int], waiting: [Int] = [], over base: [TilePose], in arrangement: Arrangement, heading: Float, yaw: Float = 0, aspects: (Int) -> Float) -> [TilePose] {
         var poses = base
         for i in poses.indices {
             if arrangement == .sphere {
@@ -242,17 +259,18 @@ public enum SpaceLayout {
             }
             poses[i].dimmed = true
         }
+        for i in waiting where poses.indices.contains(i) { poses[i].dimmed = false }
         guard !matches.isEmpty else { return poses }
         let n = matches.count, columns = Int((Double(n) * 2.2).squareRoot().rounded(.up)), rows = (n + columns - 1) / columns
         let across = min(11, 88 / Float(columns)) * .pi / 180, down = across * 0.8, distance: Float = 2.1
-        let turnBack = simd_quatf(angle: -heading, axis: [0, 1, 0])
+        let turnBack = simd_quatf(angle: -heading, axis: [0, 1, 0]), ahead = simd_quatf(angle: yaw, axis: [0, 1, 0])
         for (order, i) in matches.reversed().enumerated() where poses.indices.contains(i) {
             let row = order / columns, inRow = row == rows - 1 ? n - columns * (rows - 1) : columns
             let side = (Float(order % columns) - Float(inRow - 1) / 2) * across, up = (Float(rows - 1) / 2 - Float(row)) * down + 0.07
             let eye = SIMD3<Float>(sin(side) * cos(up), sin(up), -cos(side) * cos(up)) * distance
             let aspect = aspects(i), cellWidth = distance * across * 0.9, cellHeight = distance * down * 0.9
             let width = min(cellWidth, cellHeight * aspect)
-            poses[i] = TilePose(position: turnBack.act(eye - arrangement.pivot), size: aspect >= 1 ? width : width / aspect)
+            poses[i] = TilePose(position: turnBack.act(ahead.act(eye) - arrangement.pivot), size: aspect >= 1 ? width : width / aspect)
         }
         return poses
     }
@@ -290,9 +308,7 @@ public enum SpaceLayout {
             for mark in all.sorted(by: { $0.emphasis > $1.emphasis }) where kept.allSatisfy({ abs($0.position.y - mark.position.y) > 0.17 }) { kept.append(mark) }
             return kept
         case .islands(let grouping):
-            return islands(library, by: grouping, focus: focus).islands.map {
-                Mark(id: "islands.\($0.name)", title: $0.name, detail: $0.members.count.formatted(), position: $0.center + [0, 0.9 * $0.radius + 0.1, 0], emphasis: 1)
-            }
+            return islands(library, by: grouping, focus: focus).islands.map(\.mark)
         }
     }
 }

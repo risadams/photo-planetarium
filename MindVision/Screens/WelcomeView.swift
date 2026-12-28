@@ -5,6 +5,7 @@ import SwiftUI
 struct WelcomeView: View {
     @Environment(SpaceModel.self) private var model
     @Environment(\.openImmersiveSpace) private var openImmersiveSpace
+    @Environment(\.dismissImmersiveSpace) private var dismissImmersiveSpace
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openURL) private var openURL
@@ -14,6 +15,23 @@ struct WelcomeView: View {
     @State private var showsHelp = Rehearsal.flag("help")
 
     var body: some View {
+        ScrollView { page.frame(minHeight: 648) }
+            .scrollBounceBehavior(.basedOnSize)
+            .padding(.vertical, 36)
+            .frame(width: 860, height: 720)
+            .inkGlass()
+            .sheet(isPresented: $showsHelp) { HandsAndEyesView() }
+            .task(id: scenePhase) {
+                // Someone may be back from Settings with a different answer.
+                if scenePhase == .active { await model.checkAccess() }
+            }
+            .task {
+                // On its own, because this window goes away in the middle of it.
+                Task { await Rehearsal.run(model, enter: enter, closeControls: { dismissWindow(id: SceneID.controls) }, leave: { await dismissImmersiveSpace() }) }
+            }
+    }
+
+    private var page: some View {
         VStack(spacing: 22) {
             Spacer(minLength: 0)
             switch model.access {
@@ -31,20 +49,13 @@ struct WelcomeView: View {
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 44)
-        .padding(.vertical, 36)
-        .frame(width: 860, height: 720)
-        .inkGlass()
-        .sheet(isPresented: $showsHelp) { HandsAndEyesView() }
-        .task(id: scenePhase) {
-            // Someone may be back from Settings with a different answer.
-            if scenePhase == .active { await model.checkAccess() }
-        }
-        .task { await Rehearsal.run(model, enter: enter) }
+        .frame(maxWidth: .infinity)
     }
 
     private func words(_ note: String, _ title: String, _ body: String) -> some View {
         VStack(spacing: 14) {
-            Text(note).font(Brand.note(32)).foregroundStyle(Brand.rosePale).rotationEffect(.degrees(-2))
+            // The space keeps the last letter's flourish from being cut off.
+            Text(note + " ").font(Brand.note(32)).foregroundStyle(Brand.rosePale).rotationEffect(.degrees(-2))
             Text(title).font(Brand.title(46)).foregroundStyle(Brand.ink).accessibilityAddTraits(.isHeader)
             Text(body).font(Brand.text(20)).foregroundStyle(Brand.inkSoft).frame(maxWidth: 600).lineSpacing(3)
         }
@@ -124,6 +135,7 @@ struct WelcomeView: View {
         problem = nil
         switch await openImmersiveSpace(id: SceneID.space) {
         case .opened:
+            model.controlsAreAway = false
             openWindow(id: SceneID.controls)
             dismissWindow(id: SceneID.welcome)
         case .error, .userCancelled: problem = "The space didn't open. Close any other immersive app, then try again."

@@ -184,6 +184,54 @@ private func visibility(_ poses: [TilePose], aspects: [Float], step: Int = 1) ->
         }
     }
 
+    /// Whichever way you face, a hand moving sideways carries the photos with it, and moving it in or out does nothing.
+    @Test(arguments: everyArrangement, [Float(0), 0.7, 1.5708, 2.5, 3.1416, -1.5708, -2.2])
+    func turningFollowsYourHand(_ arrangement: Arrangement, _ facing: Float) {
+        let ahead = SIMD3<Float>(sin(facing), 0, -cos(facing)), right = SIMD3<Float>(cos(facing), 0, sin(facing))
+        let turn = arrangement.turn(from: ahead * 9, moved: right * 3)
+        #expect(abs(abs(turn) - 1 / 3) < 0.001)
+        #expect(abs(arrangement.turn(from: ahead * 9, moved: ahead * 3)) < 0.001)
+        #expect(abs(arrangement.turn(from: ahead * 9, moved: [0, 2, 0])) < 0.001)
+        // The photo you'd see: straight ahead in the sphere, or on the near side of something in front of you.
+        guard facing == 0 || arrangement == .sphere else { return }
+        let seen = arrangement == .sphere ? ahead * 2 : [0, 0, 1], after = simd_quatf(angle: turn, axis: [0, 1, 0]).act(seen)
+        #expect(simd_dot(after - seen, right) > 0.2)
+    }
+
+    @Test func resultsGatherWhereYoureLooking() {
+        let library = library(), base = SpaceLayout.poses(for: library, in: .spiral, focus: 600)
+        for yaw: Float in [0, 1.5708, -2.4] {
+            let poses = SpaceLayout.gather([7, 8, 9], waiting: [700], over: base, in: .spiral, heading: 0.8, yaw: yaw) { library.photos[$0].aspect }
+            let eye = simd_quatf(angle: 0.8, axis: [0, 1, 0]).act(poses[8].position) + Arrangement.spiral.pivot, ahead = simd_quatf(angle: yaw, axis: [0, 1, 0]).act([0, 0, -1])
+            #expect(simd_dot(simd_normalize(eye), ahead) > 0.95)
+            #expect(!poses[700].dimmed && poses[701].dimmed && poses[700].position == base[700].position)
+        }
+    }
+
+    /// However many photos an island holds, the ones on top have to be big enough to recognize.
+    @Test func bigIslandsKeepRecognizablePhotosOnTop() {
+        let photos = (0..<50_000).map { PhotoItem(id: "\($0)", date: Date(timeIntervalSince1970: Double($0) * 9_000), aspect: 1, kind: $0 % 6 == 0 ? .photo : .live) }
+        let library = PhotoLibrary(photos: photos), focus = 30_000, layout = SpaceLayout.layout(for: library, in: .islands(.kind), focus: Double(focus))
+        let live = library.photos.indices.filter { library.photos[$0].kind == .live }.sorted { abs($0 - focus) < abs($1 - focus) }
+        #expect(layout.poses[live[0]].size > 0.06 && layout.poses[live[30]].size > 0.05, "\(layout.poses[live[0]].size), \(layout.poses[live[30]].size)")
+        #expect(live.allSatisfy { simd_length(SIMD2(layout.poses[$0].position.x, layout.poses[$0].position.z)) <= 0.851 })
+        #expect(layout.marks == SpaceLayout.marks(for: library, in: .islands(.kind), focus: Double(focus)))
+        #expect(layout.poses == SpaceLayout.poses(for: library, in: .islands(.kind), focus: Double(focus)))
+    }
+
+    @Test func aNudgeKeepsTheDirection() {
+        let eye = SIMD3<Float>(0, 0, 4.6), pose = TilePose(position: [3, 1, -20], size: 0.02, dimmed: true), closer = pose.nudged(closer: true, from: eye), farther = pose.nudged(closer: false, from: eye)
+        #expect(abs(simd_distance(closer.position, eye) - 2.25) < 0.001 && closer.size == 0.2 && !closer.dimmed)
+        #expect(simd_distance(farther.position, eye) > simd_distance(pose.position, eye) && farther.size == 0.02)
+        #expect(simd_dot(simd_normalize(closer.position - eye), simd_normalize(pose.position - eye)) > 0.9999)
+        var near = pose
+        for _ in 0..<20 { near = near.nudged(closer: true, from: eye) }
+        #expect(abs(simd_distance(near.position, eye) - TilePose.closest) < 0.001)
+        // Never the other way, wherever it starts.
+        let inHand = TilePose(position: eye + [0, 0, -0.5], size: 0.2)
+        #expect(simd_distance(inHand.nudged(closer: true, from: eye).position, eye) < 0.5)
+    }
+
     @Test func bigLibraryLaysOutFastEnoughToFollowAPull() {
         let library = library(lopsided + [15_000, 15_000]), clock = ContinuousClock()
         #expect(library.count > 50_000)

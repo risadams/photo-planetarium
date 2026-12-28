@@ -6,8 +6,8 @@ import MindVisionSamples
 protocol PhotoSource: Sendable {
     /// Everything we're allowed to see, in any order.
     func items() async -> [PhotoItem]
-    /// A small copy right away, even if it's soft.
-    func thumbnail(_ id: String, longSide: Int) async -> CGImage?
+    /// A small copy, even if it's soft. Without `downloading`, nil means it's only in iCloud.
+    func thumbnail(_ id: String, longSide: Int, downloading: Bool) async -> CGImage?
     /// A sharp copy, fetched from iCloud if it isn't here.
     func picture(_ id: String, longSide: Int) async -> CGImage?
 }
@@ -22,6 +22,6 @@ struct SampleSource: PhotoSource {
     }
 
     func items() async -> [PhotoItem] { samples.values.map(\.item) }
-    func thumbnail(_ id: String, longSide: Int) async -> CGImage? { samples[id].flatMap { ScenePainter.image(for: $0, longSide: longSide) } }
-    func picture(_ id: String, longSide: Int) async -> CGImage? { await thumbnail(id, longSide: longSide) }
+    func thumbnail(_ id: String, longSide: Int, downloading: Bool) async -> CGImage? { samples[id].flatMap { ScenePainter.image(for: $0, longSide: longSide) } }
+    func picture(_ id: String, longSide: Int) async -> CGImage? { await thumbnail(id, longSide: longSide, downloading: true) }
 }

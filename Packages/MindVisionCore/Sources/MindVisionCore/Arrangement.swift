@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 public enum Grouping: String, Codable, CaseIterable, Sendable {
     case place, album, kind
@@ -27,6 +28,16 @@ public enum Arrangement: Hashable, Sendable {
         case .islands: [0, -0.4, -3.1]
         }
     }
+
+    /// You're inside the sphere, but you look at the spiral and the islands from outside. The side you see of those goes the
+    /// other way when they turn, so turning them by hand or by button has to go the other way too.
+    public var turnSign: Float { self == .sphere ? 1 : -1 }
+
+    /// How far to turn when a hand that pinched at `from` has gone `moved`, both in metres and seen from your eyes.
+    /// Measured as an angle around you, so it follows your hand whichever way you face, and pushing or pulling does nothing.
+    public func turn(from: SIMD3<Float>, moved: SIMD3<Float>) -> Float {
+        (from.z * moved.x - from.x * moved.z) / max(from.x * from.x + from.z * from.z, 1) * turnSign
+    }
 }
 
 /// Where one photo hangs, relative to its arrangement's pivot.
@@ -44,6 +55,22 @@ public struct TilePose: Hashable, Codable, Sendable {
         self.size = size
         self.outward = outward
         self.dimmed = dimmed
+    }
+
+    /// Any closer to your eyes than this and it would be in your face.
+    public static let closest: Float = 0.45
+
+    /// The same photo a step closer to your eyes, or a step farther off, in the same direction.
+    public func nudged(closer: Bool, from eye: SIMD3<Float>) -> TilePose {
+        let away = position - eye, distance = simd_length(away)
+        guard distance > 0.001 else { return self }
+        var pose = self
+        // From far off, one step closer is all the way to somewhere you can see it.
+        pose.position = eye + away / distance * (closer ? min(distance, max(min(distance, 3) * 0.75, Self.closest)) : distance * 1.35)
+        // A speck brought close should be a photo again.
+        if closer { pose.size = max(size, 0.2) }
+        pose.dimmed = false
+        return pose
     }
 }
 

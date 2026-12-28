@@ -42,6 +42,8 @@ public struct PhotoItem: Identifiable, Hashable, Sendable {
 
     public let id: String
     public let date: Date
+    /// When it was last edited, so an old copy of it isn't mistaken for the picture it is now.
+    public let modified: Date?
     /// Width over height.
     public let aspect: Float
     public let kind: Kind
@@ -51,11 +53,12 @@ public struct PhotoItem: Identifiable, Hashable, Sendable {
     public var albums: [String]
 
     public init(
-        id: String, date: Date, aspect: Float, kind: Kind = .photo, isFavorite: Bool = false,
+        id: String, date: Date, modified: Date? = nil, aspect: Float, kind: Kind = .photo, isFavorite: Bool = false,
         coordinate: Coordinate? = nil, place: String? = nil, albums: [String] = []
     ) {
         self.id = id
         self.date = date
+        self.modified = modified
         self.aspect = aspect.isFinite && aspect > 0 ? min(max(aspect, 0.2), 5) : 1
         self.kind = kind
         self.isFavorite = isFavorite

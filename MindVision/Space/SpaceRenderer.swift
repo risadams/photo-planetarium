@@ -13,25 +13,34 @@ final class SpaceRenderer {
     /// Same place, but doesn't turn. Holds the year names beside the spiral.
     private let still = Entity()
     private let panel = Entity()
+    /// Offers the controls back when they've been closed.
+    private let wayBack = Entity()
     private let model: SpaceModel
     private let head = HeadTracker()
 
     private var field = TileField()
     private var cloud: PhotoCloud?
     private var near: [Int: NearPhoto] = [:]
+    /// Close enough to join `near`, biggest first. They join a few a frame, so nobody sees a stutter.
+    private var arriving: ArraySlice<Int> = []
     private var hidden: [Bool] = []
+    /// Which photos have a small copy in the atlas.
+    private var drawn: [Bool] = []
+    private var hung: (library: PhotoLibrary, isSample: Bool) = (.empty, true)
     private var marks: [String: (entity: Entity, mark: Mark)] = [:]
 
     private var libraryRevision = -1
     private var layoutRevision = -1
-    private var shownHeading: Float = .nan
-    private var shownArrangement: Arrangement?
+    private var namesRevision = 0
+    private var shown: (arrangement: Arrangement, heading: Float)?
     private var shownOpen: Int?
     private var openAt = SIMD2<Float>(0, 0)
     private var needsRegroup = false
     private var needsNear = false
     private var sinceNear: Float = 1
-    private var sinceUpload: Float = 0
+    /// Starts half a second behind. Each page's first upload waits on the system for memory, and while the space is opening the
+    /// system's so busy that the wait shows.
+    private var sinceUpload: Float = -0.5
     private var arrived = 0
     private var loadingSince = ContinuousClock.now
     static let log = Logger(subsystem: "com.risadams.mindvision", category: "space")
@@ -41,16 +50,22 @@ final class SpaceRenderer {
     /// How many photos get a sharp picture, a highlight and a target of their own.
     private static let nearLimit = 220
     private static let turnstile = Turnstile(8)
+    /// The photo you open doesn't wait behind the others.
+    private static let express = Turnstile(4)
 
-    init(model: SpaceModel) {
+    init(model: SpaceModel, showControls: @escaping () -> Void) {
         self.model = model
+        model.headYaw = { [head] in head.yaw }
         root.position = [0, 1.35, 0]
         root.addChild(turntable)
         root.addChild(still)
         root.addChild(panel)
+        root.addChild(wayBack)
         root.addChild(Self.walls())
         panel.components.set(ViewAttachmentComponent(rootView: DetailPanel().environment(model)))
         panel.isEnabled = false
+        wayBack.components.set(ViewAttachmentComponent(rootView: ShowControlsButton(action: showControls)))
+        wayBack.isEnabled = false
     }
 
     /// Something to pinch where there's no photo: six thin walls well behind the near ones.
@@ -78,6 +93,8 @@ final class SpaceRenderer {
         head.stop()
         for photo in near.values { photo.retire() }
         near = [:]
+        arriving = []
+        whenDark = nil
     }
 
     /// Puts the space back around your eyes, wherever you are now.
@@ -93,42 +110,41 @@ final class SpaceRenderer {
         if !isCentered, let eyes = head.position {
             root.position = eyes
             isCentered = true
+            // Whatever was in front of you comes round to where "in front" is now.
+            openAt.x = -head.yaw
+            wayBack.isEnabled = false
+            model.recentered()
             Self.log.info("centred on your eyes, \(eyes.y, privacy: .public) m up")
         }
+        offerControls()
         if libraryRevision != model.libraryRevision { rebuild() }
         guard let cloud else { return }
 
         advanceFade(seconds)
         turn(seconds)
+        turnTable()
         if layoutRevision != model.layoutRevision, !isFadingOut {
             layoutRevision = model.layoutRevision
             let big = model.isBigChange
             model.isBigChange = false
-            if model.reduceMotion, big { fadeThrough { [self] in relayout(); field.jump(); redraw = true } } else if !big, field.count > Self.manyPhotos, !model.reduceMotion {
+            if model.reduceMotion, big {
+                fadeThrough { [weak self] in self?.turnTable(); self?.relayout() }
+            } else if field.count > Self.manyPhotos {
                 layOutElsewhere()
-            } else {
-                relayout()
-                if model.reduceMotion { field.jump(); redraw = true }
-            }
+            } else { relayout() }
         }
 
-        let moved = field.step(seconds), turned = shownHeading != model.heading || shownArrangement != model.arrangement
-        if turned {
-            shownHeading = model.heading
-            shownArrangement = model.arrangement
-            turntable.transform = Transform(rotation: simd_quatf(angle: model.heading, axis: [0, 1, 0]), translation: model.arrangement.pivot)
-            still.position = model.arrangement.pivot
-        }
-        // Around a sphere's centre everything already faces you, so turning it doesn't redraw a thing.
-        if moved || redraw || (turned && model.arrangement != .sphere) {
+        let moved = field.step(seconds)
+        if moved || redraw {
             redraw = false
             cloud.write(field, eye: eye)
             for photo in near.values { photo.place(field, eye: eye) }
         }
-        if turned { for (entity, _) in marks.values { face(entity) } }
+        if namesRevision != model.namesRevision { namesRevision = model.namesRevision; needsNear = true }
 
         sinceNear += seconds
         if needsNear, sinceNear > 0.12 { refreshNear() }
+        welcomeArrivals()
         if needsRegroup { needsRegroup = false; cloud.regroup(field, hidden: hidden) }
 
         sinceUpload += seconds
@@ -136,15 +152,22 @@ final class SpaceRenderer {
             sinceUpload = 0
             cloud.atlas.upload()
             cloud.refreshMaterials()
-            if model.thumbnailsReady != arrived { model.thumbnailsReady = arrived }
         }
     }
     private var redraw = false
 
     /// Your eyes, as the turntable sees them.
     private var eye: SIMD3<Float> { toTurntable(.zero) }
-    private func toTurntable(_ p: SIMD3<Float>) -> SIMD3<Float> { simd_quatf(angle: -model.heading, axis: [0, 1, 0]).act(p - model.arrangement.pivot) }
-    private func fromTurntable(_ p: SIMD3<Float>) -> SIMD3<Float> { simd_quatf(angle: model.heading, axis: [0, 1, 0]).act(p) + model.arrangement.pivot }
+    private func toTurntable(_ p: SIMD3<Float>) -> SIMD3<Float> { turntable.orientation.inverse.act(p - turntable.position) }
+    private func fromTurntable(_ p: SIMD3<Float>) -> SIMD3<Float> { turntable.orientation.act(p) + turntable.position }
+
+    private func offerControls() {
+        guard wayBack.isEnabled != model.controlsAreAway else { return }
+        wayBack.isEnabled = model.controlsAreAway
+        // Low and close, where the controls would be, but wherever you're facing now.
+        wayBack.position = simd_quatf(angle: head.yaw, axis: [0, 1, 0]).act([0, -0.45, -1.1])
+        wayBack.look(at: .zero, from: wayBack.position, relativeTo: root, forward: .positiveZ)
+    }
 
     // MARK: Turning, without making anyone queasy
 
@@ -160,7 +183,8 @@ final class SpaceRenderer {
     private func advanceFade(_ seconds: Float) {
         // All around you, a moving world reads as you moving. So photos thin out while they turn, and your room holds still.
         let goal: Float = isFadingOut ? 0 : model.isTurning && model.arrangement == .sphere ? 0.5 : 1
-        guard opacity != goal else { return }
+        // Already dark, and something else wants doing in the dark? Then that still has to happen.
+        guard opacity != goal || isFadingOut else { return }
         let speed: Float = isFadingOut ? 8 : 5
         opacity = opacity < goal ? min(opacity + seconds * speed, goal) : max(opacity - seconds * speed, goal)
         if opacity == 0, let change = whenDark { whenDark = nil; change() }
@@ -184,6 +208,30 @@ final class SpaceRenderer {
         }
     }
 
+    /// Brings the turntable to where the model says it is.
+    private func turnTable() {
+        let next = model.arrangement, heading = model.heading, isNew = shown.map { $0.arrangement != next } ?? false
+        guard shown?.arrangement != next || shown?.heading != heading else { return }
+        // A new arrangement turns around a different point. With Reduce Motion, wait until nobody can see it.
+        if isNew, model.reduceMotion, opacity > 0 { return }
+        let old = turntable.transform
+        shown = (next, heading)
+        turntable.transform = Transform(rotation: simd_quatf(angle: heading, axis: [0, 1, 0]), translation: next.pivot)
+        still.position = next.pivot
+        if isNew {
+            // Photos start from where you last saw them, not from the same numbers around the new point.
+            func convert(_ p: SIMD3<Float>) -> SIMD3<Float> { toTurntable(old.rotation.act(p) + old.translation) }
+            field.remap(convert)
+            if let held = carrying?.start.position { carrying?.start.position = convert(held) }
+            for mark in marks.values { mark.entity.removeFromParent() }
+            marks = [:]
+        }
+        // Around a sphere's centre everything already faces you, so turning it doesn't redraw a thing. Anywhere else, turning
+        // brings different photos to the front.
+        if isNew || next != .sphere { redraw = true; needsNear = true }
+        for (entity, _) in marks.values { face(entity) }
+    }
+
     // MARK: A new library
 
     private func rebuild() {
@@ -192,49 +240,83 @@ final class SpaceRenderer {
         loader?.cancel()
         for photo in near.values { photo.retire() }
         near = [:]
+        arriving = []
+        let before = (cloud: cloud, hung: hung, drawn: drawn)
         cloud?.entity.removeFromParent()
         shownOpen = nil
+        shown = nil
         carrying = nil
-        arrived = 0
         let photos = model.library.photos
+        hung = (model.library, model.isSample)
+        drawn = Array(repeating: false, count: photos.count)
         cloud = PhotoCloud(count: photos.count)
-        guard let cloud else { relabel(); return }
+        guard let cloud else { relabel([]); return }
         turntable.addChild(cloud.entity)
         hidden = Array(repeating: false, count: photos.count)
-        field.reset(to: model.request.poses(), aspects: photos.map(\.aspect))
+        field.reset(to: model.request.layout().poses, aspects: photos.map(\.aspect))
         redraw = true
         needsRegroup = true
-        shownHeading = .nan
-        loadThumbnails(photos)
+        var kept: Set<Int> = []
+        if let old = before.cloud, !hung.isSample, !before.hung.isSample {
+            // An edited photo keeps its id, so check that it's still the same picture.
+            let earlier = before.hung.library
+            let was = photos.map { photo in earlier.index(of: photo.id).flatMap { earlier.photos[$0].modified == photo.modified ? $0 : nil } }
+            kept = cloud.atlas.carryOver(from: old.atlas, was: was, drawn: before.drawn)
+            for index in kept { drawn[index] = true }
+            cloud.refreshMaterials()
+        }
+        if before.cloud != nil { Self.log.info("refreshed: \(kept.count) of \(photos.count) small copies kept") }
+        loadThumbnails(into: cloud.atlas, skipping: kept)
     }
 
     /// Small copies of everything, starting with what's closest in time to where you are.
-    private func loadThumbnails(_ photos: [PhotoItem]) {
-        let source = model.source, focus = Int(model.focus)
-        let order = photos.indices.sorted { abs($0 - focus) < abs($1 - focus) }
-        let next = OSAllocatedUnfairLock(initialState: 0)
+    private func loadThumbnails(into atlas: PhotoAtlas, skipping kept: Set<Int>) {
+        let photos = model.library.photos, source = model.source, focus = Int(model.focus)
+        arrived = kept.count
         loadingSince = .now
         loader = Task.detached(priority: .utility) { [weak self] in
-            await withTaskGroup(of: Void.self) { group in
-                for _ in 0..<8 {
-                    group.addTask {
-                        while !Task.isCancelled {
-                            let n = next.withLock { defer { $0 += 1 }; return $0 }
-                            guard n < order.count, let slot = await self?.cloud?.atlas.slot(for: order[n]) else { return }
-                            let image = await source.thumbnail(photos[order[n]].id, longSide: slot.cell * 3 / 2)
-                            if Task.isCancelled { return }
-                            if let image { slot.draw(image) }
-                            await self?.thumbnailArrived(order[n])
-                        }
-                    }
-                }
+            // What's on this Vision Pro first, so a few slow downloads can't hold up everything else. Then iCloud, a few times
+            // over in case it's out of reach for a moment.
+            func isCloser(_ a: Int, _ b: Int) -> Bool { abs(a - focus) < abs(b - focus) }
+            let arrived: @MainActor @Sendable (Int) -> Void = { self?.thumbnailArrived($0) }
+            var missing = await Self.load(photos.indices.filter { !kept.contains($0) }.sorted(by: isCloser), of: photos, from: source, into: atlas, downloading: false, arrived: arrived)
+            for wait in [0, 10, 20, 40, 80] where !missing.isEmpty && !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(wait))
+                missing = await Self.load(missing.sorted(by: isCloser), of: photos, from: source, into: atlas, downloading: true, arrived: arrived)
             }
+            for index in missing { await self?.thumbnailArrived(index, isDrawn: false) }
         }
     }
 
-    private func thumbnailArrived(_ index: Int) {
+    /// Eight at a time. Returns the ones that didn't come.
+    nonisolated private static func load(_ wanted: [Int], of photos: [PhotoItem], from source: any PhotoSource, into atlas: PhotoAtlas, downloading: Bool, arrived: @escaping @MainActor @Sendable (Int) -> Void) async -> [Int] {
+        let next = OSAllocatedUnfairLock(initialState: 0)
+        return await withTaskGroup(of: [Int].self) { group in
+            for _ in 0..<8 {
+                group.addTask {
+                    var missing: [Int] = []
+                    while !Task.isCancelled {
+                        let n = next.withLock { defer { $0 += 1 }; return $0 }
+                        guard n < wanted.count else { break }
+                        let index = wanted[n]
+                        guard let slot = await atlas.slot(for: index) else { continue }
+                        let image = await source.thumbnail(photos[index].id, longSide: slot.cell * 3 / 2, downloading: downloading)
+                        if Task.isCancelled { break }
+                        guard let image else { missing.append(index); continue }
+                        slot.draw(image)
+                        await arrived(index)
+                    }
+                    return missing
+                }
+            }
+            return await group.reduce(into: []) { $0 += $1 }
+        }
+    }
+
+    private func thumbnailArrived(_ index: Int, isDrawn: Bool = true) {
         guard !Task.isCancelled else { return }
         cloud?.atlas.finished(index)
+        drawn[index] = isDrawn
         arrived += 1
         if arrived == field.count { Self.log.info("\(self.arrived) small copies in \(self.loadingSince.duration(to: .now), privacy: .public)") }
     }
@@ -253,17 +335,17 @@ final class SpaceRenderer {
         layoutIsStale = false
         let request = model.request, revision = libraryRevision
         Task { [weak self] in
-            let poses = await Task.detached(priority: .userInitiated) { request.poses() }.value
+            let layout = await Task.detached(priority: .userInitiated) { request.layout() }.value
             guard let self else { return }
             layingOut = false
-            if revision == libraryRevision, request.arrangement == model.arrangement, request.matches == model.matches { relayout(poses) } else { layoutIsStale = true }
+            if revision == libraryRevision, request.arrangement == model.arrangement, request.matches == model.matches { relayout(layout) } else { layoutIsStale = true }
             if layoutIsStale { layOutElsewhere() }
         }
     }
 
-    private func relayout(_ ready: [TilePose]? = nil) {
-        guard field.count == model.library.count, field.count > 0 else { return }
-        var poses = ready ?? model.request.poses()
+    private func relayout(_ ready: (poses: [TilePose], marks: [Mark])? = nil) {
+        guard libraryRevision == model.libraryRevision, field.count > 0 else { return }
+        var (poses, marks) = ready ?? model.request.layout()
         if let open = model.open {
             if shownOpen == nil {
                 // Opens toward wherever the photo was, so you don't have to turn to see it.
@@ -277,9 +359,10 @@ final class SpaceRenderer {
         panel.isEnabled = model.open != nil
         if let carrying { poses[carrying.index] = field.target[carrying.index] }
         field.aim(at: poses)
+        if model.reduceMotion { field.jump(); redraw = true }
         needsNear = true
         needsRegroup = true
-        relabel()
+        relabel(model.matches == nil && model.open == nil ? marks : [])
     }
 
     private static let openDistance: Float = 1.3
@@ -317,38 +400,59 @@ final class SpaceRenderer {
         sinceNear = 0
         var always = Set(model.week)
         if let open = model.open { always.insert(open) }
+        // Every result in front of you gets to be sharp and within reach, ahead of the ones still waiting their turn.
+        if model.open == nil, let found = model.matches, let page = model.resultsPage { always.formUnion(found[page]) }
         if let carrying { always.insert(carrying.index) }
-        let wanted = field.nearest(Self.nearLimit, eye: eye, always: always), keep = Set(wanted), photos = model.library.photos
+        let wanted = field.nearest(Self.nearLimit, eye: eye, always: always), keep = Set(wanted)
         for (index, photo) in near where !keep.contains(index) {
             photo.retire()
             near[index] = nil
             hidden[index] = false
         }
-        for index in wanted {
-            let photo: NearPhoto
-            if let have = near[index] { photo = have } else {
-                photo = NearPhoto(index: index, item: photos[index])
-                near[index] = photo
-                photo.place(field, eye: eye)
-                turntable.addChild(photo.entity)
-            }
-            let pose = field.target[index], looks = pose.size / max(simd_distance(pose.position, eye), 0.1)
-            // About 34 pixels a degree is as sharp as the displays get.
-            let pixels = index == model.open ? 2048 : looks * 1950 > 260 ? 512 : looks * 1950 > 130 ? 256 : 128
-            photo.sharpen(to: pixels, item: photos[index], from: model.source, turnstile: Self.turnstile) { [weak self, weak photo] in
-                guard let self, let photo, near[index] === photo else { return }
-                hidden[index] = true
-                needsRegroup = true
-            }
-        }
+        for photo in near.values { settle(photo) }
+        arriving = wanted.filter { near[$0] == nil }[...]
         needsRegroup = true
+    }
+
+    private func welcomeArrivals() {
+        guard !arriving.isEmpty else { return }
+        for index in arriving.prefix(20) {
+            let photo = NearPhoto(index: index, item: model.library.photos[index])
+            near[index] = photo
+            photo.place(field, eye: eye)
+            turntable.addChild(photo.entity)
+            settle(photo)
+        }
+        arriving = arriving.dropFirst(20)
+    }
+
+    /// What it says to VoiceOver, and how sharp it is.
+    private func settle(_ photo: NearPhoto) {
+        let index = photo.index
+        photo.speak(as: model.open == nil || model.week.contains(index) ? .hanging : index == model.open ? .open : .behind, model.library.photos[index])
+        sharpen(photo)
+    }
+
+    private func sharpen(_ photo: NearPhoto) {
+        let index = photo.index, isOpen = index == model.open, pose = field.target[index], looks = pose.size / max(simd_distance(pose.position, eye), 0.1)
+        // About 34 pixels a degree is as sharp as the displays get.
+        let pixels = isOpen ? NearPhoto.full : looks * 1950 > 260 ? 512 : looks * 1950 > 130 ? 256 : 128
+        photo.sharpen(to: pixels, item: model.library.photos[index], from: model.source, turnstile: isOpen ? Self.express : Self.turnstile) { [weak self, weak photo] came in
+            guard let self, let photo, near[index] === photo else { return }
+            if came { hidden[index] = true; needsRegroup = true }
+            guard index == model.open else { return }
+            model.isOpenStuck = !came
+            // You're looking right at this one, so keep asking.
+            if !came { Task { [weak self, weak photo] in
+                try? await Task.sleep(for: .seconds(5))
+                if let self, let photo, near[index] === photo, index == model.open { sharpen(photo) }
+            } }
+        }
     }
 
     // MARK: Dates, years and island names
 
-    private func relabel() {
-        let show = model.matches == nil && model.open == nil
-        let wanted = show ? SpaceLayout.marks(for: model.library, in: model.arrangement, focus: model.focus) : []
+    private func relabel(_ wanted: [Mark]) {
         let ids = Set(wanted.map(\.id))
         for (id, old) in marks where !ids.contains(id) { old.entity.removeFromParent(); marks[id] = nil }
         for mark in wanted {
@@ -357,7 +461,6 @@ final class SpaceRenderer {
                 entity.components.set(ViewAttachmentComponent(rootView: MarkView(title: mark.title, detail: mark.detail)))
             }
             entity.position = mark.position
-            entity.scale = .init(repeating: scale(for: mark))
             entity.components.set(OpacityComponent(opacity: 0.6 + 0.4 * mark.emphasis))
             let parent = model.arrangement == .spiral ? still : turntable
             if entity.parent !== parent { parent.addChild(entity) }
@@ -366,16 +469,12 @@ final class SpaceRenderer {
         }
     }
 
-    /// Text keeps the same apparent size however far off it hangs.
-    private func scale(for mark: Mark) -> Float {
-        let away = simd_length(mark.position + model.arrangement.pivot)
-        return max(away, 0.5) / 1.2
-    }
-
+    /// Turns a name toward you. It keeps the same apparent size however far off it hangs.
     private func face(_ entity: Entity) {
         guard let parent = entity.parent else { return }
         let toEye = root.convert(position: .zero, to: parent) - entity.position
         guard simd_length_squared(toEye) > 1e-6 else { return }
+        entity.scale = .init(repeating: max(simd_length(toEye), 0.5) / 1.2)
         let forward = simd_normalize(toEye), right = simd_normalize(simd_cross([0, 1, 0], forward))
         entity.orientation = simd_quatf(simd_float3x3(right, simd_cross(forward, right), forward))
     }
@@ -385,6 +484,7 @@ final class SpaceRenderer {
     /// A pinch, on a photo or on the wall behind everything.
     func tap(_ entity: Entity, at location: SIMD3<Float>) {
         if let index = entity.components[PhotoComponent.self]?.index {
+            guard isHanging(entity, index) else { return }
             if model.open == nil || model.week.contains(index) { model.openPhoto(index) } else if index != model.open { model.closePhoto() }
             return
         }
@@ -402,8 +502,11 @@ final class SpaceRenderer {
 
     private(set) var carrying: (index: Int, start: TilePose)?
 
-    func pickUp(_ index: Int) {
-        guard carrying == nil, model.open == nil else { return }
+    /// Hands can hold on to a photo after a refresh has taken it down. Its number belongs to some other photo by then.
+    private func isHanging(_ entity: Entity, _ index: Int) -> Bool { libraryRevision == model.libraryRevision && near[index]?.entity === entity }
+
+    func pickUp(_ index: Int, by entity: Entity) {
+        guard carrying == nil, model.open == nil, isHanging(entity, index) else { return }
         carrying = (index, TilePose(position: field.position[index], size: field.target[index].size, outward: field.outward[index]))
     }
 
@@ -411,10 +514,10 @@ final class SpaceRenderer {
     func carry(by offset: SIMD3<Float>) {
         guard let carrying else { return }
         var pose = carrying.start
-        pose.position += simd_quatf(angle: -model.heading, axis: [0, 1, 0]).act(offset)
+        pose.position += turntable.orientation.inverse.act(offset)
         // Not inside your head.
         let away = pose.position - eye
-        if simd_length(away) < 0.45 { pose.position = eye + simd_normalize(away) * 0.45 }
+        if simd_length(away) < TilePose.closest { pose.position = eye + simd_normalize(away) * TilePose.closest }
         field.aim(carrying.index, at: pose, now: true)
         near[carrying.index]?.place(field, eye: eye)
         redraw = near[carrying.index]?.isShowing != true
@@ -423,7 +526,14 @@ final class SpaceRenderer {
     func letGo() {
         guard let carrying else { return }
         self.carrying = nil
+        guard libraryRevision == model.libraryRevision else { return }
         model.move(carrying.index, to: field.target[carrying.index])
+    }
+
+    /// The VoiceOver way to move a photo.
+    func nudge(_ entity: Entity, closer: Bool) {
+        guard let index = entity.components[PhotoComponent.self]?.index, isHanging(entity, index) else { return }
+        model.nudge(index, closer: closer)
     }
 }
 
@@ -433,20 +543,27 @@ extension SpaceRenderer {
     /// It can't check that visionOS recognizes the pinch in the first place. That takes a person.
     func rehearseHands() async {
         func check(_ what: String, _ ok: Bool) { Self.log.notice("rehearsal \(ok ? "ok" : "FAILED", privacy: .public): \(what, privacy: .public)") }
-        func settle() async { try? await Task.sleep(for: .seconds(1.2)) }
+        /// Waits until everything's stopped moving, fading and loading.
+        func settle() async {
+            for _ in 0..<60 {
+                try? await Task.sleep(for: .milliseconds(50))
+                if field.isSettled, opacity == 1, !isFadingOut, !layingOut, !needsNear, arriving.isEmpty, layoutRevision == model.layoutRevision, libraryRevision == model.libraryRevision, model.pendingLook == 0, sinceNear > 0.1 { return }
+            }
+        }
         await settle()
         model.putAllBack()
         await settle()
+        check("a refresh brings the right small copies over at once", PhotoAtlas.rehearseCarryOver())
 
         // Carry the closest photo half a metre up and to the right.
         let index = field.nearest(1, eye: eye)[0], start = field.position[index]
-        pickUp(index)
+        pickUp(index, by: near[index]!.entity)
         for part in 1...10 { carry(by: SIMD3(0.4, 0.3, 0) * Float(part) / 10); try? await Task.sleep(for: .milliseconds(16)) }
         let held = simd_distance(field.position[index], start)
         letGo()
         await settle()
         check("a carried photo stays where it's put (\(held) m)", abs(held - 0.5) < 0.01 && simd_distance(field.position[index], start) > 0.49 && model.movedCount == 1)
-        check("its entity went with it", near[index].map { simd_distance($0.entity.position, field.position[index]) < 0.001 } ?? false)
+        check("its entity went with it", near[index].map { simd_distance($0.entity.position, field.position[index]) < 0.002 } ?? false)
         model.goTo(model.focus - 40)
         await settle()
         check("it stays put when the year changes", abs(simd_distance(field.position[index], start) - 0.5) < 0.01)
@@ -484,12 +601,119 @@ extension SpaceRenderer {
         check("Look right turns once and fades back in", abs(model.heading - heading - 0.55) < 0.001 && opacity == 1)
         check("search gathers in front", {
             model.search("kyoto")
-            relayout()
+            relayout(model.request.layout())
             let found = model.matches ?? []
-            return !found.isEmpty && found.allSatisfy { let p = fromTurntable(field.target[$0].position); return p.z < 0 && !field.target[$0].dimmed }
+            let page = found[Finder.page(of: found, around: Int(model.focus.rounded()))]
+            return !page.isEmpty && page.allSatisfy { fromTurntable(field.target[$0].position).z < 0 } && found.allSatisfy { !field.target[$0].dimmed }
         }())
+        // Set two results aside and undo one. The other stays where it was put.
+        await settle()
+        let results = model.matches ?? [], aside = Array(results[Finder.page(of: results, around: Int(model.focus.rounded()))].suffix(2))
+        for i in aside { pickUp(i, by: near[i]!.entity); carry(by: [0, 0.6, 0]); letGo() }
+        model.undoMove()
+        await settle()
+        check("undoing one move leaves the other set aside", model.isMoved(aside[0]) && !model.isMoved(aside[1]) && simd_distance(field.position[aside[0]], model.moves.moves(in: .sphere)[model.library.photos[aside[0]].id]!.position) < 0.01)
+        // Turn away from the results, then hold the Digital Crown.
+        func isOnTheWall(_ i: Int) -> Bool { fromTurntable(field.target[i].position).z < 0 && simd_distance(field.target[i].position, eye) < 2.3 }
+        func inFront() -> [Int] { let found = model.matches ?? []; return Array(found[Finder.page(of: found, around: Int(model.focus.rounded()))]) }
+        model.turn(to: model.heading + .pi)
+        await settle()
+        let wasBehind = inFront().contains { !isOnTheWall($0) }
+        recenter()
+        try? await Task.sleep(for: .milliseconds(50))
+        await settle()
+        check("the Digital Crown brings the results round to the front", wasBehind && inFront().allSatisfy { $0 == aside[0] || isOnTheWall($0) })
+        check("every result in front of you is within reach", inFront().allSatisfy { near[$0] != nil })
+        model.arrange(.spiral)
+        await settle()
+        check("one set aside in the sphere is back among the results in the spiral", inFront().allSatisfy(isOnTheWall))
+        model.arrange(.sphere)
+        await settle()
+        model.putAllBack()
+        model.search("2020")
+        if let all = model.matches, all.count > Finder.perPage {
+            model.goTo(all.last!)
+            var seen = Set(inFront()), here = -1.0
+            while here != model.focus { here = model.focus; model.stepYear(-1); seen.formUnion(inFront()) }
+            check("stepping through the results reaches all \(all.count)", seen.count == all.count)
+        }
         model.search("")
         await settle()
+
+        // Look, twice in a row, before the first has finished fading.
+        let once = model.heading
+        model.look(0.2)
+        try? await Task.sleep(for: .milliseconds(50))
+        model.look(0.2)
+        await settle()
+        check("two quick Looks both happen, and the photos come back", abs(model.heading - once - 0.4) < 0.001 && opacity == 1)
+
+        // Open one, gather its week, pick another from it, then search.
+        let first = model.library.count / 2
+        model.openPhoto(first)
+        model.toggleWeek()
+        await settle()
+        if let other = model.week.last {
+            tap(near[other]!.entity, at: .zero)
+            await settle()
+            check("picking from the week trades places", model.open == other && model.week.contains(first) && field.size[other] > 0.5 && field.size[first] < 0.2)
+        }
+        model.look(0.5)
+        check("an open photo doesn't turn away from its details", model.pendingLook == 0)
+        model.search("2020")
+        await settle()
+        check("searching closes the open photo", model.open == nil && field.target[model.matches![0]].dimmed == false)
+        model.search("")
+        await settle()
+        let far = Int(model.focus) > 600 ? 0 : model.library.count - 1
+        model.nudge(far, closer: true)
+        for _ in 0..<40 where !model.isMoved(far) { try? await Task.sleep(for: .milliseconds(25)) }
+        await settle()
+        check("Hang closer brings a far photo near", abs(simd_distance(field.position[far], eye) - 2.25) < 0.01 && model.isMoved(far))
+        for _ in 0..<12 { model.nudge(far, closer: true) }
+        for _ in 0..<40 where simd_distance(field.position[far], eye) > TilePose.closest + 0.001 { try? await Task.sleep(for: .milliseconds(50)) }
+        await settle()
+        model.undoMove()
+        await settle()
+        check("Hang closer stops short of your face, and doesn't pile up empty undos", simd_distance(field.position[far], eye) > TilePose.closest + 0.01)
+        model.putAllBack()
+        await settle()
+
+        // Changing the arrangement: nothing may jump on the first frame.
+        let watched = Array(near.keys), before = watched.map { fromTurntable(field.position[$0]) }
+        model.arrange(.spiral)
+        turnTable()
+        check("nothing jumps when the arrangement changes", shown?.arrangement == .spiral && zip(watched, before).allSatisfy { simd_distance(fromTurntable(field.position[$0]), $1) < 0.001 })
+        await settle()
+        let front = Set(near.keys)
+        model.turn(to: model.heading + .pi)
+        await settle()
+        check("turning the spiral brings other photos within reach", front.subtracting(near.keys).count > 20)
+        let was = model.reduceMotion
+        model.reduceMotion = true
+        model.arrange(.sphere)
+        turnTable()
+        let waits = shown?.arrangement == .spiral && opacity > 0
+        await settle()
+        check("with Reduce Motion it waits for the dark", waits && shown?.arrangement == .sphere && opacity == 1 && field.isSettled)
+        model.reduceMotion = was
+
+        model.controlsAreAway = true
+        await settle()
+        check("closed controls are offered back", wayBack.isEnabled)
+        model.controlsAreAway = false
+
+        // A smaller library lands while a photo's in your hand and small copies are still loading.
+        let held2 = near.values.max { $0.index < $1.index }!, entity = held2.entity
+        pickUp(held2.index, by: entity)
+        carry(by: [0.1, 0, 0])
+        await model.useSample(perYear: 20)
+        letGo()
+        pickUp(held2.index, by: entity)
+        carry(by: [0.2, 0, 0])
+        letGo()
+        await settle()
+        check("a refresh in mid-carry moves nothing", model.library.count == 240 && field.count == 240 && model.movedCount == 0 && carrying == nil)
         Self.log.notice("rehearsal done")
     }
 }

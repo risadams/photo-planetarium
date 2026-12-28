@@ -22,7 +22,7 @@ final class PhotoKitSource: PhotoSource {
                 let id = asset.localIdentifier
                 byID[id] = asset
                 items.append(PhotoItem(
-                    id: id, date: asset.creationDate ?? asset.modificationDate ?? Date(timeIntervalSince1970: 0),
+                    id: id, date: asset.creationDate ?? asset.modificationDate ?? Date(timeIntervalSince1970: 0), modified: asset.modificationDate,
                     aspect: Float(asset.pixelWidth) / Float(max(asset.pixelHeight, 1)), kind: Self.kind(of: asset), isFavorite: asset.isFavorite,
                     coordinate: asset.location.flatMap { CLLocationCoordinate2DIsValid($0.coordinate) ? .init(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude) : nil },
                     albums: albums[id] ?? []))
@@ -52,29 +52,30 @@ final class PhotoKitSource: PhotoSource {
         return .photo
     }
 
-    /// The quick route only works when Photos has a small copy to hand. It doesn't for photos that have just arrived, or that
-    /// are still up in iCloud, so those go the slow way rather than staying blank.
-    func thumbnail(_ id: String, longSide: Int) async -> CGImage? {
-        if let quick = await image(id, longSide: longSide, sharp: false) { return quick }
-        return Task.isCancelled ? nil : await image(id, longSide: longSide, sharp: true)
+    /// The quick route only works when Photos has a small copy to hand. It doesn't for photos that have just arrived, so those
+    /// get one made from the original, rather than staying blank.
+    func thumbnail(_ id: String, longSide: Int, downloading: Bool) async -> CGImage? {
+        if let quick = await image(id, longSide: longSide, sharp: false, downloading: false) { return quick }
+        return await image(id, longSide: longSide, sharp: true, downloading: downloading)
     }
-    func picture(_ id: String, longSide: Int) async -> CGImage? { await image(id, longSide: longSide, sharp: true) }
+    func picture(_ id: String, longSide: Int) async -> CGImage? { await image(id, longSide: longSide, sharp: true, downloading: true) }
 
-    private func image(_ id: String, longSide: Int, sharp: Bool) async -> CGImage? {
+    private func image(_ id: String, longSide: Int, sharp: Bool, downloading: Bool) async -> CGImage? {
         guard let asset = assets.withLockUnchecked({ $0[id] }) else { return nil }
         let options = PHImageRequestOptions()
-        // Both of these call back exactly once. (.opportunistic calls back several times, which a continuation can't take.)
+        // Both of these call back with one picture. (.opportunistic starts with a rough one.) After a cancel, Photos may not
+        // call back at all, so PendingRequest makes sure whoever's waiting hears something, once.
         options.deliveryMode = sharp ? .highQualityFormat : .fastFormat
         options.resizeMode = sharp ? .exact : .fast
-        options.isNetworkAccessAllowed = true
+        options.isNetworkAccessAllowed = downloading
         options.version = .current
         let request = PendingRequest(manager: manager), side = CGFloat(longSide)
         return await withTaskCancellationHandler {
-            await withCheckedContinuation { done in
-                let requestID = manager.requestImage(for: asset, targetSize: CGSize(width: side, height: side), contentMode: .aspectFit, options: options) { image, _ in
-                    done.resume(returning: image.flatMap(Self.upright))
-                }
-                request.started(requestID)
+            await withCheckedContinuation { waiter in
+                guard request.wait(waiter) else { return }
+                request.started(manager.requestImage(for: asset, targetSize: CGSize(width: side, height: side), contentMode: .aspectFit, options: options) { image, _ in
+                    request.finish(image.flatMap(Self.upright))
+                })
             }
         } onCancel: { request.cancel() }
     }
@@ -88,19 +89,31 @@ final class PhotoKitSource: PhotoSource {
     }
 }
 
-/// Lets a cancelled task cancel its Photos request, whichever of the two happens first.
+/// One question to Photos, answered exactly once: by the picture or by the cancel, whichever comes first.
 private final class PendingRequest: Sendable {
+    private struct State { var id: PHImageRequestID?; var waiter: CheckedContinuation<CGImage?, Never>?; var isCancelled = false }
     private let manager: PHImageManager
-    private let state = OSAllocatedUnfairLock<(id: PHImageRequestID?, cancelled: Bool)>(initialState: (nil, false))
+    private let state = OSAllocatedUnfairLock(uncheckedState: State())
     init(manager: PHImageManager) { self.manager = manager }
 
+    /// Returns false, having already answered, if it was cancelled before it began.
+    func wait(_ waiter: CheckedContinuation<CGImage?, Never>) -> Bool {
+        let isCancelled = state.withLockUnchecked { if !$0.isCancelled { $0.waiter = waiter }; return $0.isCancelled }
+        if isCancelled { waiter.resume(returning: nil) }
+        return !isCancelled
+    }
     func started(_ id: PHImageRequestID) {
-        let cancelled = state.withLock { $0.id = id; return $0.cancelled }
-        if cancelled { manager.cancelImageRequest(id) }
+        let isCancelled = state.withLockUnchecked { $0.id = id; return $0.isCancelled }
+        if isCancelled { manager.cancelImageRequest(id) }
+    }
+    func finish(_ image: CGImage?) {
+        let waiter = state.withLockUnchecked { state in defer { state.waiter = nil }; return state.waiter }
+        waiter?.resume(returning: image)
     }
     func cancel() {
-        let id = state.withLock { $0.cancelled = true; return $0.id }
+        let id = state.withLockUnchecked { $0.isCancelled = true; return $0.id }
         if let id { manager.cancelImageRequest(id) }
+        finish(nil)
     }
 }
 

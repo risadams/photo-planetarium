@@ -6,7 +6,7 @@ import MindVisionCore
 ///     xcrun simctl launch booted com.risadams.mindvision -sample 100 -arrangement spiral -open 1190
 enum Rehearsal {
     @MainActor
-    static func run(_ model: SpaceModel, enter: () async -> Void) async {
+    static func run(_ model: SpaceModel, enter: () async -> Void, closeControls: () -> Void, leave: () async -> Void) async {
         #if DEBUG
         let said = UserDefaults.standard
         guard !model.isInside, !hasRun else { return }
@@ -32,6 +32,28 @@ enum Rehearsal {
         try? await Task.sleep(for: .seconds(1))
         if said.object(forKey: "open") != nil { model.openPhoto(said.integer(forKey: "open")) }
         if said.bool(forKey: "week") { model.toggleWeek() }
+        if said.bool(forKey: "closeControls") { closeControls() }
+        if said.bool(forKey: "leave") { await leave() }
+        if said.bool(forKey: "refresh") {
+            // Waits for a photo to arrive, then refreshes the way the button does.
+            while !model.hasChanges { try? await Task.sleep(for: .milliseconds(100)) }
+            await model.readLibrary()
+        }
+        if said.bool(forKey: "cancels") {
+            // Asks for far more than anyone waits for, then gives up on all of it. Every request still has to come back.
+            let source = model.source, ids = model.library.photos.prefix(200).map(\.id), began = ContinuousClock.now
+            await withTaskGroup(of: Void.self) { group in
+                for (n, id) in ids.enumerated() {
+                    group.addTask {
+                        let asking = Task { await source.picture(id, longSide: 1_024) }
+                        try? await Task.sleep(for: .milliseconds(n % 40))
+                        asking.cancel()
+                        _ = await asking.value
+                    }
+                }
+            }
+            SpaceRenderer.log.notice("cancels: \(ids.count) requests came back in \(began.duration(to: .now), privacy: .public)")
+        }
         if said.bool(forKey: "pull") {
             // Slides through every year and back, the way a two-handed pull does.
             for i in 0..<540 { model.yearPosition = Double(model.library.years.count) * (0.5 + 0.499 * cos(Double(i) / 540 * 2 * .pi)); try? await Task.sleep(for: .milliseconds(11)) }
