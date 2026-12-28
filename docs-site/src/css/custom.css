@@ -1,0 +1,1727 @@
+/**
+ * MindVision's docs, set as a room you stand in: paper and ink from the Ink and Agency system, the
+ * app's icon as the map, and a dark room at the top of the home page.
+ *
+ * The fonts ship with the site, so a visitor's browser never asks anyone else for them.
+ *
+ * The layout changes at 960 (the map goes from beside a page to above it), at 600 (tables stack) and
+ * at 480 (phones).
+ */
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/fraunces/opsz-italic.css';
+@import '@fontsource-variable/caveat/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+
+/* ─── Colours and type ──────────────────────────────── */
+:root {
+  --paper: #faf6ef;
+  --paper-warm: #f4ecdd;
+  --paper-deep: #ede3cf;
+  --paper-edge: #d8c9ad;
+  --ink: #1a1614;
+  --ink-soft: #3a322c;
+  --ink-mute: #6b625a;
+  --accent: #cb0162;
+  --on-accent: #faf6ef;
+  --link: #cb0162;
+  --link-hover: #8f0044;
+  --teal: #1a5b6e;
+  --plum: #6b3a6e;
+  --sepia: #8a5a3c;
+  --hairline: rgba(26, 22, 20, 0.14);
+  --wash: rgba(26, 22, 20, 0.05);
+  --selection: rgba(203, 1, 98, 0.22);
+
+  /* The room, which is dark in both themes. */
+  --night: #14100e;
+  --night-panel: #3a322c;
+  --cream: #f4ecdd;
+  --rose: #e24a8a;
+  --rose-pale: #ef7fac;
+
+  /* Keep "font" in these names. The build's minifier looks for a font only in properties that
+     have it, and drops the @font-face of one it doesn't find. */
+  --font-serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-hand: 'Caveat Variable', 'Segoe Script', cursive;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --gutter: clamp(20px, 4vw, 56px);
+  --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+
+html[data-theme='dark'],
+.night {
+  color-scheme: dark;
+  --paper: #1a1614;
+  --paper-warm: #241c19;
+  --paper-deep: #2a211c;
+  --paper-edge: #3a2d26;
+  --ink: #f4ecdd;
+  --ink-soft: #ddd1bb;
+  --ink-mute: #a89e8f;
+  --accent: #e24a8a;
+  --on-accent: #1a1614;
+  --link: #e24a8a;
+  --link-hover: #ef7fac;
+  --teal: #5ba3b8;
+  --plum: #b183b5;
+  --sepia: #b8875f;
+  --hairline: rgba(244, 236, 221, 0.16);
+  --wash: rgba(244, 236, 221, 0.05);
+  --selection: rgba(226, 74, 138, 0.28);
+}
+
+/* Docusaurus's own names for the same things. Some of its stylesheets come after this one, so the
+   first selector is a little more exact than theirs. */
+html:root,
+html[data-theme='dark'] {
+  --ifm-color-primary: var(--link);
+  --ifm-background-color: var(--paper);
+  --ifm-font-color-base: var(--ink);
+  --ifm-heading-color: inherit;
+  --ifm-font-family-base: var(--font-serif);
+  --ifm-heading-font-family: var(--font-serif);
+  --ifm-font-family-monospace: var(--font-mono);
+  --ifm-font-size-base: 18px;
+  --ifm-line-height-base: 1.6;
+  --ifm-link-color: var(--link);
+  --ifm-link-hover-color: var(--link-hover);
+  --ifm-navbar-height: 0px;
+  --ifm-pre-border-radius: 4px;
+  --ifm-table-head-background: transparent;
+  --ifm-table-stripe-background: transparent;
+  --ifm-global-shadow-lw: none;
+  --docusaurus-announcement-bar-height: 0px;
+}
+
+/* The drawings in docs/img carry colours of their own, for GitHub. Here they take the page's. */
+.plan {
+  --plan-ground: transparent;
+  --accent-a: var(--teal);
+  --accent-b: var(--plum);
+  --accent-c: var(--sepia);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+.night {
+  color: var(--ink);
+}
+
+::selection {
+  background: var(--selection);
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+/* ─── Small parts used everywhere ───────────────────── */
+.wide {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.hand {
+  font-family: var(--font-hand);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--teal);
+}
+
+.label {
+  margin: 0 0 4px;
+  font: 400 12px/1.5 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A link in running text. */
+.doc :is(p, li, td) a,
+.section :is(p, dd) a,
+.lost a:not(.btn) {
+  color: var(--link);
+  text-decoration: underline 3px var(--selection);
+  text-underline-offset: 4px;
+}
+
+.doc :is(p, li, td) a:hover,
+.section :is(p, dd) a:hover,
+.lost a:not(.btn):hover {
+  color: var(--link-hover);
+  text-decoration-color: currentColor;
+}
+
+/* A link in a list. */
+.go {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 5px 0;
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.go:hover {
+  color: var(--link-hover);
+  text-decoration: none;
+}
+
+.go[aria-current='page'] {
+  color: var(--link);
+  font-weight: 500;
+}
+
+.btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 30px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 17px/1.6 var(--font-serif);
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease);
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 45% 55% 50% 50% / 55% 45%;
+  filter: url('#wc-edge');
+  transition: transform 0.3s;
+}
+
+.btn--primary::before {
+  background: var(--accent);
+}
+
+.btn--ghost::before {
+  border: 1.5px solid var(--ink);
+}
+
+.btn--primary,
+.btn--primary:hover {
+  color: var(--on-accent);
+}
+
+.btn--ghost,
+.btn--ghost:hover {
+  color: var(--ink);
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  text-decoration: none;
+}
+
+.btn:hover::before {
+  transform: scale(1.03);
+}
+
+.btn--ghost:hover::before {
+  background: var(--wash);
+}
+
+.btn__arrow {
+  font: 500 24px/1 var(--font-hand);
+  transition: transform 0.3s var(--ease);
+}
+
+.btn:hover .btn__arrow {
+  transform: translateX(4px);
+}
+
+/* A button on one of the app's dark panels. */
+.glass,
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(244, 236, 221, 0.16);
+  color: var(--cream);
+  font: 500 17px/1.2 var(--font-serif);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pill {
+  padding: 0 20px;
+  background: none;
+  color: var(--ink-soft);
+}
+
+.glass--round {
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.glass--icon {
+  padding: 0 20px;
+}
+
+.glass:hover,
+.pill:hover {
+  background: rgba(244, 236, 221, 0.24);
+}
+
+.glass[aria-pressed='true'],
+.pill[aria-pressed='true'] {
+  background: var(--cream);
+  color: #1a1614;
+}
+
+.glass[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* The made-up photos, 20 on one sheet and 10 on the other. Each is shown 3% larger than its place
+   on the sheet, so the edge of the next one never peeks in. */
+.photo-wide {
+  background: url('../img/photos-wide.webp') 0 0 / 515% 412%;
+}
+
+.photo-tall {
+  background: url('../img/photos-tall.webp') 0 0 / 515% 206%;
+}
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -80px;
+  z-index: 40;
+  padding: 12px 20px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.skip:focus {
+  top: 12px;
+  color: var(--paper);
+}
+
+/* ─── The header ────────────────────────────────────── */
+.top {
+  position: relative;
+  z-index: 30;
+}
+
+.top--home {
+  background: var(--night);
+  /* Covers the hairline Safari can leave between this and the room under it. */
+  box-shadow: 0 1px 0 var(--night);
+}
+
+.top header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 30px;
+  min-height: 76px;
+  padding: 14px var(--gutter);
+  font-size: 17px;
+}
+
+.top__brand,
+.top nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.top nav a:hover,
+.top__brand:hover {
+  color: var(--link-hover);
+  text-decoration: none;
+}
+
+.top__brand {
+  gap: 12px;
+  color: var(--ink);
+}
+
+.top__brand img {
+  border-radius: 50%;
+}
+
+.top__name {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.top__brand .hand {
+  margin-left: -4px;
+  font-size: 22px;
+}
+
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  margin-right: auto;
+}
+
+.top__tools {
+  display: flex;
+  flex: 1 1 290px;
+  align-items: center;
+  gap: 14px;
+  max-width: 318px;
+  margin-left: auto;
+}
+
+.theme {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.theme:hover {
+  background: var(--wash);
+}
+
+html[data-theme='dark'] .theme svg {
+  transform: rotate(180deg);
+}
+
+.finder {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.finder input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ink-mute);
+  border-radius: 22px;
+  background: var(--paper-warm);
+  color: var(--ink);
+  font: 400 17px var(--font-serif);
+}
+
+.finder input:focus-visible {
+  border-radius: 22px;
+}
+
+.finder input::placeholder {
+  color: var(--ink-mute);
+  opacity: 1;
+}
+
+.found {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  width: 360px;
+  padding: 10px 18px;
+  border: 1px solid var(--paper-edge);
+  border-radius: 14px;
+  background: var(--paper-deep);
+}
+
+.found p {
+  margin: 8px 0;
+  font-size: 16px;
+}
+
+.found__page {
+  display: block;
+  padding: 9px 0;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.found__page:hover {
+  color: var(--link-hover);
+  text-decoration: none;
+}
+
+.found__page strong {
+  display: block;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.found__page:hover strong {
+  color: inherit;
+}
+
+.found__page span {
+  font-size: 15px;
+}
+
+/* ─── The footer ────────────────────────────────────── */
+.foot {
+  background: var(--paper-warm);
+  border-top: 1px solid var(--paper-edge);
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+
+.foot p {
+  margin: 0;
+}
+
+.foot__groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 36px 72px;
+  padding-top: 48px;
+  padding-bottom: 36px;
+}
+
+.foot__about {
+  flex: 1 1 320px;
+  max-width: 460px;
+  margin-right: auto;
+}
+
+.foot p.foot__name {
+  margin-bottom: 8px;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.foot p.foot__small {
+  margin: 0 auto;
+  padding-bottom: 36px;
+  font-size: 15px;
+  color: var(--ink-mute);
+}
+
+/* ─── The map: the app's icon, with a tile for every page ── */
+.ring {
+  --u: 1px;
+  position: relative;
+  flex: none;
+  width: calc(208 * var(--u));
+  height: calc(208 * var(--u));
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle, #4a3040 0%, #221a1c 55%, var(--night) 100%);
+}
+
+.ring--big {
+  --u: 1.923px;
+}
+
+/* What you can see from where you stand. */
+.ring__view,
+.ring__tiles {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.ring__view {
+  background: conic-gradient(from -26deg, rgba(226, 74, 138, 0.42) 0deg 52deg, transparent 52deg);
+}
+
+.ring__tiles {
+  transition: transform 0.8s var(--ease);
+}
+
+.ring__tile {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(27 * var(--u));
+  height: calc(20 * var(--u));
+  margin: calc(-10 * var(--u)) 0 0 calc(-13.5 * var(--u));
+  border-radius: calc(3 * var(--u));
+  background: var(--cream);
+  transform: rotate(var(--turn)) translateY(calc(-80 * var(--u)));
+  transition: background-color 0.3s;
+}
+
+.ring__tile:nth-child(6n + 2) {
+  background: #5ba3b8;
+}
+
+.ring__tile:nth-child(6n + 4) {
+  background: #b183b5;
+}
+
+.ring__tile:nth-child(6n) {
+  background: #b8875f;
+}
+
+.ring .ring__tile--here {
+  background: var(--rose);
+  box-shadow:
+    0 0 0 3px var(--night),
+    0 0 0 5px var(--cream);
+}
+
+.ring__you {
+  position: absolute;
+  inset: calc(95 * var(--u));
+  border-radius: 50%;
+  background: var(--rose);
+  box-shadow: 0 0 0 calc(8 * var(--u)) var(--cream);
+}
+
+/* ─── The home page ─────────────────────────────────── */
+.front {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  background: var(--night);
+}
+
+.front__words {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1 1 420px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+  min-width: 0;
+  padding: 40px 24px 64px clamp(20px, 5vw, 80px);
+}
+
+.front__words p {
+  margin: 0;
+}
+
+.front p.front__hello {
+  font-size: 34px;
+  line-height: 1;
+  color: var(--rose-pale);
+  transform: rotate(-2deg);
+}
+
+.front h1 {
+  margin: 0;
+  font-size: clamp(46px, 5.3vw, 78px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.front h1 em {
+  font-weight: 500;
+  color: var(--rose);
+}
+
+.front p.front__lede {
+  max-width: 25em;
+  font-size: 21px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+.front__ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 10px;
+  margin-top: 6px;
+}
+
+.front p.front__nudge {
+  margin-top: 10px;
+  font-size: 26px;
+}
+
+.front__room {
+  position: relative;
+  flex: 1.8 1 520px;
+  min-width: 0;
+  height: 720px;
+}
+
+.front__air {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 16%);
+}
+
+.front__air:active {
+  cursor: grabbing;
+}
+
+.front__pivot,
+.front__table {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+.front__pivot {
+  left: 50%;
+  top: 45%;
+}
+
+.front__table {
+  transform: rotateY(var(--h, 8deg));
+}
+
+.hung {
+  position: absolute;
+  left: -80px;
+  top: -60px;
+  width: 160px;
+  height: 120px;
+  border-radius: 5px;
+}
+
+.hung--tall {
+  left: -60px;
+  top: -80px;
+  width: 120px;
+  height: 160px;
+}
+
+.front__name {
+  position: absolute;
+  left: -90px;
+  top: -20px;
+  width: 180px;
+  text-align: center;
+}
+
+.front__name span {
+  display: inline-block;
+  padding: 5px 16px;
+  border-radius: 20px;
+  background: var(--night-panel);
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.front__air--flying .front__pivot,
+.front__air--flying .hung,
+.front__air--flying .front__name {
+  transition:
+    transform 1.15s var(--ease),
+    opacity 0.8s;
+}
+
+.front__dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 30px;
+  display: flex;
+  justify-content: center;
+  padding: 0 14px;
+  pointer-events: none;
+}
+
+.front__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+  padding: 14px 18px 12px;
+  border-radius: 30px;
+  background: rgba(58, 50, 44, 0.88);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  pointer-events: auto;
+}
+
+.front__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 16px;
+}
+
+.front__turns {
+  display: flex;
+  gap: 8px;
+}
+
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  border-radius: 22px;
+  background: rgba(20, 16, 14, 0.5);
+}
+
+.front p.front__note {
+  margin: 0;
+  font-size: 25px;
+  text-align: center;
+  color: var(--rose-pale);
+}
+
+.section {
+  padding-top: 88px;
+  padding-bottom: 96px;
+}
+
+.section h2 {
+  margin: 0 0 12px;
+  font-size: clamp(36px, 4.2vw, 54px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.022em;
+}
+
+.section h2 em {
+  color: var(--link);
+}
+
+.section h3 {
+  font-weight: 500;
+}
+
+.section ul,
+.room ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section p.kicker {
+  margin: 0 0 6px;
+  font-size: 27px;
+}
+
+.kicker--tilted {
+  transform: rotate(-1.5deg);
+  transform-origin: left;
+}
+
+.section__lede {
+  max-width: 58ch;
+  margin: 0 0 44px;
+  font-size: 20px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.films {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 48px 44px;
+}
+
+.films__big {
+  flex: 1.9 1 520px;
+  min-width: 0;
+}
+
+.films__small {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+.films__about {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.films__about .plan {
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+
+.films__about h3 {
+  margin: 0 0 4px;
+  font-size: 27px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.films__about p {
+  margin: 0;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+.films__big .films__about {
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.films__big .plan {
+  width: 104px;
+  height: 104px;
+}
+
+.films__big h3 {
+  margin-bottom: 6px;
+  font-size: 36px;
+  line-height: 1.15;
+}
+
+.films__big p {
+  max-width: 50ch;
+  font-size: 19px;
+}
+
+.map {
+  background: var(--paper-warm);
+}
+
+.map__title {
+  margin-bottom: 52px;
+  text-align: center;
+}
+
+.map__around {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 48px 64px;
+}
+
+.map__side {
+  display: flex;
+  flex: 1 1 230px;
+  flex-direction: column;
+  gap: 44px;
+  max-width: 290px;
+}
+
+.map__side h3 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+.map p.map__hint {
+  margin: 0 0 4px;
+  font-size: 24px;
+}
+
+.map__side .go {
+  min-height: 44px;
+  font-size: 21px;
+}
+
+.map__ring {
+  display: flex;
+  flex: 0 1 440px;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.map__ring p {
+  margin: 0;
+  min-height: 34px;
+  font-size: 28px;
+  text-align: center;
+  color: var(--link);
+}
+
+.never {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 80px;
+  padding-bottom: 104px;
+}
+
+.never > div {
+  flex: 1 1 300px;
+}
+
+.never dl {
+  flex: 2 1 460px;
+  margin: 0;
+}
+
+.never dl div {
+  padding: 22px 0;
+  border-bottom: 1px dashed var(--hairline);
+}
+
+.never dl div:first-child {
+  padding-top: 0;
+}
+
+.never dl div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.never dt {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.never dd {
+  max-width: 60ch;
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+}
+
+/* ─── A page of the docs ────────────────────────────── */
+.in-a-room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 40px 72px;
+  padding-top: 36px;
+  padding-bottom: 72px;
+}
+
+.in-a-room main {
+  flex: 999 1 560px;
+  min-width: 0;
+  max-width: 860px;
+}
+
+.room {
+  display: flex;
+  flex: 1 1 230px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  max-width: 264px;
+  padding: 8px 0 24px;
+}
+
+.room p.room__facing {
+  margin: 0;
+  font-size: 25px;
+  line-height: 1.15;
+  transform: rotate(-1.5deg);
+}
+
+.room__lists {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.room__all {
+  display: none;
+}
+
+.doc {
+  line-height: 1.65;
+}
+
+.doc p,
+.doc ul,
+.doc ol {
+  max-width: 66ch;
+  margin: 0 0 1.1em;
+  text-wrap: pretty;
+}
+
+.doc p.doc__kicker,
+.lost p.doc__kicker {
+  margin: 8px 0 6px;
+  font-size: 28px;
+  transform: rotate(-1.5deg);
+  transform-origin: left;
+}
+
+.doc h1,
+.lost h1 {
+  margin: 0 0 20px;
+  font-size: clamp(42px, 5vw, 68px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.doc h1 em,
+.lost h1 em {
+  color: var(--link);
+}
+
+/* The paragraph under the title. */
+.doc header + p {
+  max-width: 58ch;
+  margin-bottom: 24px;
+  font-size: 21px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.doc h2 {
+  margin: 56px 0 14px;
+  font-size: 31px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.doc h3 {
+  margin: 34px 0 8px;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.doc .hash-link {
+  padding-left: 0.3em;
+  color: var(--ink-mute);
+  text-decoration: none;
+}
+
+.doc strong {
+  font-weight: 500;
+}
+
+.doc ul {
+  padding-left: 1.2em;
+}
+
+.doc li {
+  margin-bottom: 0.4em;
+}
+
+.doc li::marker {
+  color: var(--sepia);
+}
+
+/* Steps, with their numbers written by hand. */
+.doc ol {
+  padding: 0;
+  list-style: none;
+}
+
+.doc ol > li {
+  position: relative;
+  margin-bottom: 14px;
+  padding-left: 44px;
+}
+
+.doc ol > li::before {
+  content: counter(list-item);
+  position: absolute;
+  left: 4px;
+  top: -3px;
+  font: 600 32px/1.1 var(--font-hand);
+  color: var(--teal);
+}
+
+.doc code {
+  padding: 0.1em 0.35em;
+  border: 0;
+  border-radius: 3px;
+  background: var(--paper-warm);
+  color: var(--plum);
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+
+.doc pre code {
+  padding: 0.9em 1.1em;
+  background: none;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: normal;
+}
+
+.doc .theme-code-block {
+  position: relative;
+  max-width: 760px;
+  margin: 22px 0 30px;
+}
+
+/* A bit of tape. The space around it is for its ragged edge, which is cut off without it. */
+.doc .theme-code-block::before {
+  content: '';
+  position: absolute;
+  left: 32px;
+  top: -14px;
+  z-index: 1;
+  box-sizing: content-box;
+  width: 80px;
+  height: 12px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--accent) content-box;
+  opacity: 0.45;
+  filter: url('#wc-edge');
+  pointer-events: none;
+}
+
+.film__screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--night);
+}
+
+.film__screen video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The box cuts off a ring around the film itself. */
+.film__screen:has(video:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+
+.film__play {
+  position: absolute;
+  left: 26px;
+  bottom: 24px;
+}
+
+.film__play--small {
+  left: 14px;
+  bottom: 12px;
+}
+
+.film__moments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0 14px;
+  margin-top: 16px;
+}
+
+.moment {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  border-top: 2px solid var(--paper-edge);
+  background: none;
+  color: var(--ink);
+  font: 400 16px/1.3 var(--font-serif);
+  text-align: left;
+  cursor: pointer;
+}
+
+.moment__time {
+  font: 400 13px/1 var(--font-mono);
+  color: var(--ink-mute);
+}
+
+.moment:hover {
+  border-top-color: var(--teal);
+}
+
+.moment[aria-current] {
+  border-top-color: var(--accent);
+  color: var(--link);
+}
+
+.doc p.film-note {
+  margin-top: 14px;
+  font-size: 16px;
+  font-style: italic;
+  color: var(--ink-mute);
+}
+
+/* A drawing with words beside it. */
+.beside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px 44px;
+  margin: 18px 0 8px;
+}
+
+.beside > svg {
+  flex: none;
+}
+
+.beside > .plan {
+  width: 236px;
+  height: 236px;
+}
+
+.beside > div {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.beside--gesture {
+  gap: 14px 28px;
+  margin: 0;
+  padding: 22px 0;
+  border-bottom: 1px dashed var(--hairline);
+}
+
+.beside--gesture + p {
+  margin-top: 1.4em;
+}
+
+.doc .beside--gesture h3 {
+  margin: 0 0 2px;
+}
+
+.doc .beside--gesture p {
+  margin: 0;
+}
+
+.doc .beside--gesture p.gesture-button {
+  margin-top: 2px;
+  font-size: 17px;
+  color: var(--ink-mute);
+}
+
+/* The one number on a gesture is written in the hand the app uses. */
+.gesture text {
+  font-family: var(--font-hand);
+}
+
+.doc .shot {
+  margin: 30px 0 36px;
+}
+
+.doc .shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+}
+
+.doc figcaption {
+  margin-top: 12px;
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--ink-mute);
+}
+
+.note {
+  --note: var(--teal);
+  max-width: 60ch;
+  margin: 26px 0 30px;
+  padding: 4px 0 4px 16px;
+  border-left: 2px dashed var(--note);
+  transform: rotate(-0.4deg);
+}
+
+.note--important {
+  --note: var(--link);
+}
+
+.doc .note p {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.doc .note p.note__title {
+  margin: 0;
+  font: 600 22px/1.3 var(--font-hand);
+  color: var(--note);
+}
+
+.doc table {
+  display: table;
+  width: 100%;
+  margin: 10px 0 30px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.doc tr,
+.doc tr:nth-child(2n) {
+  border: 0;
+  background: none;
+}
+
+.doc th,
+.doc td {
+  padding: 13px 24px 13px 0;
+  border: 0;
+  border-bottom: 1px dashed var(--hairline);
+  background: none;
+  color: inherit;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc thead th {
+  border-bottom: 1px solid var(--paper-edge);
+  font: 400 12px/1.5 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+.doc tbody th {
+  font-weight: 500;
+}
+
+.doc tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* ─── A small space to try Lock photos in ───────────── */
+.lock {
+  margin: 30px 0 12px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--night);
+}
+
+.lock__space {
+  position: relative;
+  height: 380px;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lock__photo {
+  position: absolute;
+  width: 128px;
+  height: 96px;
+  margin: -48px 0 0 -64px;
+  border-radius: 6px;
+}
+
+.lock__photo--held {
+  box-shadow: 0 0 0 4px var(--rose);
+}
+
+.lock__photo--glide {
+  transition:
+    left 0.5s var(--ease),
+    top 0.5s var(--ease),
+    opacity 0.3s;
+}
+
+.lock__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: var(--night-panel);
+}
+
+.doc p.lock__note {
+  flex: 1 0 100%;
+  max-width: none;
+  margin: 2px 0 0;
+  font-size: 25px;
+  text-align: center;
+  color: var(--rose-pale);
+}
+
+/* ─── The pages to the left and right ───────────────── */
+.sides {
+  display: flex;
+  justify-content: space-between;
+  gap: 28px;
+  margin-top: 76px;
+}
+
+.side {
+  display: block;
+  flex: 0 1 270px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.side:hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.side--right {
+  text-align: right;
+}
+
+.side__photo {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  transform: perspective(900px) rotateY(28deg);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease);
+}
+
+.side--right .side__photo {
+  transform: perspective(900px) rotateY(-28deg);
+  transform-origin: right;
+}
+
+.side:hover .side__photo,
+.side:focus-visible .side__photo {
+  transform: perspective(900px) rotateY(0deg);
+}
+
+.side__way {
+  display: block;
+  margin-top: 14px;
+  font-size: 25px;
+}
+
+.side strong {
+  display: block;
+  font-size: 21px;
+  line-height: 1.3;
+}
+
+.side:hover strong {
+  color: var(--link);
+}
+
+/* ─── The page for an address that leads nowhere ────── */
+.lost {
+  padding-top: 72px;
+  padding-bottom: 120px;
+}
+
+.lost p {
+  max-width: 58ch;
+  margin: 0 0 28px;
+}
+
+.lost__lede {
+  font-size: 21px;
+  color: var(--ink-soft);
+}
+
+/* ─── Smaller windows ───────────────────────────────── */
+@media (max-width: 960px) {
+  /* The photos go under the words, so that's where the arrow points. */
+  .front__words,
+  .front__room {
+    flex-basis: 100%;
+  }
+
+  .front__nudge span {
+    display: inline-block;
+    transform: rotate(90deg);
+  }
+
+  .in-a-room {
+    gap: 24px;
+    padding-top: 20px;
+  }
+
+  .room {
+    display: grid;
+    flex: 1 0 100%;
+    grid-template-columns: auto 1fr;
+    gap: 0 22px;
+    max-width: none;
+    padding: 0;
+  }
+
+  .room .ring {
+    --u: 0.56px;
+    grid-row: 1 / 3;
+  }
+
+  .room p.room__facing {
+    align-self: end;
+  }
+
+  .room__lists {
+    display: none;
+  }
+
+  .room__all {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  .doc table {
+    display: block;
+  }
+
+  .doc thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .doc tbody {
+    display: block;
+  }
+
+  .doc tbody tr {
+    display: block;
+    padding: 14px 0;
+    border-bottom: 1px dashed var(--hairline);
+  }
+
+  .doc tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .doc tbody th,
+  .doc tbody td {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .doc td[data-name]::before {
+    content: attr(data-name);
+    display: block;
+    margin-top: 8px;
+    font: 400 12px/1.5 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+}
+
+@media (max-width: 480px) {
+  .top nav {
+    gap: 4px 18px;
+  }
+
+  .top__tools {
+    max-width: none;
+  }
+
+  .found {
+    right: auto;
+    left: 0;
+    width: calc(100vw - 40px);
+  }
+
+  .ring--big {
+    --u: 1.5px;
+  }
+
+  .pill {
+    padding: 0 13px;
+  }
+
+  .front p.front__note {
+    font-size: 22px;
+  }
+}
+
+/* Without JavaScript the button can't play the film, and it covers the browser's own that can. */
+@media (scripting: none) {
+  .film__play {
+    display: none;
+  }
+}
+
+/* Windows' contrast themes take the backgrounds away, so show what's a button and what's on. */
+@media (forced-colors: active) {
+  .glass,
+  .pill {
+    border: 1px solid ButtonText;
+  }
+
+  .glass[aria-pressed='true'],
+  .pill[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .btn--primary::before {
+    border: 1.5px solid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+
+  .btn:hover,
+  .btn:hover::before,
+  .btn:hover .btn__arrow {
+    transform: none;
+  }
+}

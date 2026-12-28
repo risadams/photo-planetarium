@@ -25,11 +25,13 @@ To run on a headset, pick your team under Signing & Capabilities first. The proj
 | To | With your hands | Or in the controls |
 | :--- | :--- | :--- |
 | Open a photo | Look at it and pinch. Pinch empty space to close it. | |
-| Move a photo | Pinch it and carry it | Open it, then Hang closer or Hang farther. Undo, Put all back |
-| Turn the space | Pinch empty space and drag | Look left, Look right, Drift |
+| Move a photo | Pinch it and carry it, with Lock photos off | Open it, then Hang closer or Hang farther. Undo, Put all back |
+| Turn the space | Pinch empty space and drag. With Lock photos on, drag from anywhere. | Look left, Look right, Drift |
 | Change years | Pinch with both hands and spread them | Year |
 | Bring your room back | Double-click the Digital Crown | Your room |
-| Find something | Look at the microphone and say "Kyoto, May 2025" | Search |
+| Find something | Look at the microphone and say "Kyoto, May 2022" | Search |
+
+Every gesture and button, with a film of each arrangement, is in [the docs](docs/README.md).
 
 There are three arrangements.
 
@@ -45,13 +47,13 @@ Open a photo and you can gather others from that week underneath it, up to 16.
 ## What it does with your photos
 
 - It asks Photos for access, then reads. No code in the app writes to the library.
-- Photos that are only in iCloud download through Apple's Photos framework when they're needed.
+- When you go in, it asks for a small copy of every photo. Any that are only in iCloud download then, through Apple's Photos framework. The full photo downloads when you open it.
 - Place names come from Apple Maps. It gets a location rounded to about 11 km, once per area, and the answer is saved on the device.
 - There's no account, no server and no analytics.
 
 ## What it doesn't do yet
 
-- **Headset testing.** It has only run in the simulator so far, so the hand gestures still need tuning on a real Vision Pro.
+- **Much headset testing.** It has run on one Vision Pro so far, so the hand gestures still need tuning.
 - **People.** Photos doesn't share names or faces with other apps.
 - **Videos.** It skips them.
 - **Depth.** Spatial photos and panoramas open flat.
@@ -64,7 +66,8 @@ Open a photo and you can gather others from that week underneath it, up to 16.
 | `MindVision/Library` | Reading Photos, naming places |
 | `MindVision/Space` | Drawing the photos, gestures |
 | `MindVision/Screens` | First screen, controls, photo details |
-| `Packages/MindVisionCore` | Arrangements, search and saved moves, with no Apple UI code. This is where the tests are. |
+| `Packages/MindVisionCore` | Arrangements, search and saved moves, with no Apple UI code. This is where the app's tests are. |
+| `docs`, `docs-site` | The user docs, and [the website made from them](docs-site/README.md) |
 
 Up to 220 photos nearest you are separate objects with sharp pictures and their own highlight. Every other photo is part of one mesh, drawn from a few big textures of small copies. That's how it gets to tens of thousands.
 
@@ -98,6 +101,7 @@ xcrun simctl launch booted com.risadams.mindvision -sample 100 -arrangement spir
 | `-find kyoto` | Searches |
 | `-open 1199` | Opens a photo by its position, oldest first. Add `-week 1` to gather its week. |
 | `-hands 1` | Runs the tap, carry, undo and turn checks and logs each result |
+| `-demo sphere` | Plays a scripted tour for recording: `sphere`, `spiral` or `islands`. Add `-sample 100`. |
 | `-timing 1` | Logs how much of each frame the app uses |
 | `-pull 1` | Slides through every year and back |
 | `-cancels 1` | Asks for 200 pictures, gives up on them, and logs that every request came back. Needs `-enter 1`. |
