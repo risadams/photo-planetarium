@@ -44,7 +44,7 @@ const strip = (line) =>
 export default function words({ siteDir }) {
   const docs = path.join(siteDir, '..', 'docs');
   return {
-    name: 'mindvision-words',
+    name: 'photo-planetarium-words',
     getPathsToWatch: () => [path.join(docs, '*.md')],
     async loadContent() {
       const all = pages.map(async ({ id }) => [id, sections(await readFile(path.join(docs, `${id}.md`), 'utf8'))]);

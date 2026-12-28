@@ -1,6 +1,6 @@
 # Move a *photo*
 
-Hang a photo wherever you like and it stays there. It only moves in MindVision, never in Photos.
+Hang a photo wherever you like and it stays there. It only moves in Photo Planetarium, never in Photos.
 
 ## Pick it up
 
@@ -27,7 +27,7 @@ Drag a photo, then turn on Lock photos and drag it again.
 | Drag empty space | You turn the space | You turn the space |
 | Hang closer, Hang farther, Put it back | They work | They still work |
 
-It's off until you turn it on, and MindVision remembers which way you left it.
+It's off until you turn it on, and Photo Planetarium remembers which way you left it.
 
 ## Change your mind
 

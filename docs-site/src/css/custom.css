@@ -1,5 +1,5 @@
 /**
- * MindVision's docs, set as a room you stand in: paper and ink from the Ink and Agency system, the
+ * Photo Planetarium's docs, set as a room you stand in: paper and ink from the Ink and Agency system, the
  * app's icon as the map, and a dark room at the top of the home page.
  *
  * The fonts ship with the site, so a visitor's browser never asks anyone else for them.
@@ -411,7 +411,7 @@ main:focus {
 
 .top__tools {
   display: flex;
-  flex: 1 1 290px;
+  flex: 1 1 205px;
   align-items: center;
   gap: 14px;
   max-width: 318px;

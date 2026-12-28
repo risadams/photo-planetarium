@@ -97,7 +97,7 @@ export default function Front() {
           Stand in the middle of <em>your photos.</em>
         </h1>
         <p className="front__lede">
-          MindVision hangs your whole iCloud library in the air around you, on Apple Vision Pro. These pages show you how to find your
+          Photo Planetarium hangs your whole iCloud library in the air around you, on Apple Vision Pro. These pages show you how to find your
           way around in there.
         </p>
         <div className="front__ways">

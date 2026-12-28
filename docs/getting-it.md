@@ -1,6 +1,6 @@
 # Get it *running*
 
-MindVision isn't on the App Store. You build it on a Mac with Xcode, then run it on your headset or in the simulator.
+Photo Planetarium isn't on the App Store. You build it on a Mac with Xcode, then run it on your headset or in the simulator.
 
 ## What you need
 
@@ -14,9 +14,9 @@ MindVision isn't on the App Store. You build it on a Mac with Xcode, then run it
 This is the quickest way to see what it does.
 
 ```bash
-git clone https://github.com/risadams/mindvision.git
-cd mindvision
-open MindVision.xcodeproj
+git clone https://github.com/risadams/photo-planetarium.git
+cd photo-planetarium
+open PhotoPlanetarium.xcodeproj
 ```
 
 1. Pick **Apple Vision Pro** from the destination menu at the top of the Xcode window.
@@ -38,9 +38,9 @@ sudo xcodebuild -runFirstLaunch
 ### 2. Choose who signs the app
 
 1. In Xcode, go to **Xcode > Settings > Apple Accounts** and sign in.
-2. Click the project at the top of the sidebar, then the **MindVision** target, then **Signing & Capabilities**.
+2. Click the project at the top of the sidebar, then the **PhotoPlanetarium** target, then **Signing & Capabilities**.
 3. Click **Set Up Signing** and pick your team. A free account shows up as a personal team. If there's no such button, use the **Team** menu there.
-4. If Xcode says the bundle identifier is taken, change `com.risadams.mindvision` to something of your own.
+4. If Xcode says the bundle identifier is taken, change `com.risadams.photoplanetarium` to something of your own.
 
 ### 3. Pair the headset
 
@@ -60,7 +60,7 @@ sudo xcodebuild -runFirstLaunch
 >
 > Xcode copies about 6 GB of system files from the headset before it installs anything. That's around five minutes over Wi-Fi, and Xcode can say it's running while nothing shows up in the headset. Leave it alone and keep the headset awake.
 
-Once it's installed, MindVision is in your Home View and you can open it without the Mac.
+Once it's installed, Photo Planetarium is in your Home View and you can open it without the Mac.
 
 ## Free account or paid?
 
@@ -76,10 +76,14 @@ Run `git pull` in the folder, then press Run again. Photos you've hung somewhere
 If git says your changes to `project.pbxproj` are in the way, that's your signing team, and your bundle identifier if you changed it. Write the identifier down first. Then put the file back and pull:
 
 ```bash
-git restore MindVision.xcodeproj/project.pbxproj
+git restore PhotoPlanetarium.xcodeproj/project.pbxproj
 git pull
 ```
 
-Pick your team again, and type in the same identifier. A different one gets you a second MindVision, without the photos you've hung.
+Pick your team again, and type in the same identifier. A different one gets you a second Photo Planetarium, without the photos you've hung.
+
+> [!NOTE]
+> **If yours is still called MindVision**
+> That's this app's old name. Put back `MindVision.xcodeproj/project.pbxproj` instead, pull, then open `PhotoPlanetarium.xcodeproj`. It installs as a new app, and the photos you've hung stay behind in the old one.
 
 Stuck? Go to [When something's wrong](trouble.md).

@@ -1,4 +1,4 @@
-# Getting MindVision onto the App Store
+# Getting Photo Planetarium onto the App Store
 
 The steps that need your paid Apple Developer Program membership, in order. The text and pictures to paste are in [`listing.md`](listing.md).
 
@@ -8,18 +8,19 @@ Checked against Apple's help pages on December 28, 2026. Apple moves things arou
 
 They're hard or impossible to change later.
 
-- **The name.** An app name can only be used once on the App Store. Only App Store Connect can tell you for sure that one's free, when you create the app.
-- **The bundle ID.** It's `com.risadams.mindvision`. Once you upload a build it can't be changed, and it can't be used again if you delete the app.
+- **The name.** An app name can only be used once on the App Store. No app in the US store had this one on December 28, 2026, but only App Store Connect can tell you for sure that it's free, when you create the app.
+- **The bundle ID.** It's `com.risadams.photoplanetarium`. Once you upload a build it can't be changed, and it can't be used again if you delete the app.
+- **The site's address.** The app opens the privacy policy and the help at `risadams.github.io/photo-planetarium`. Renaming the GitHub repository changes that address, and GitHub doesn't send people on from the old one, so don't rename it once a build is uploaded.
 - **The seller's name.** With an individual membership, it's your legal name, and everyone can see it.
 - **A contact address.** Apple wants an easy way to reach you, both in the app and on the support page. Get help in the app opens [`docs/trouble.md`](../docs/trouble.md), which only offers a public GitHub issue. Add an email address there and to the end of [`docs/privacy.md`](../docs/privacy.md).
-- **The pages App Review reads.** They open the privacy policy and the help on [the site](https://risadams.github.io/mindvision/privacy), not in this folder. Push `docs/` to `main`, wait for the Docs workflow, and check that both pages have changed.
+- **The pages App Review reads.** They open the privacy policy and the help on [the site](https://risadams.github.io/photo-planetarium/privacy), not in this folder. Push `docs/` to `main`, wait for the Docs workflow, and check that both pages have changed.
 
 ## 1. Create the app
 
 1. Sign in to [App Store Connect](https://appstoreconnect.apple.com). If there's a new agreement under **Business**, accept it. You can't add an app until you do.
 2. While you're in **Business**, open **Agreements** and answer the Digital Services Act question about being a trader. You have to answer even if you don't sell in the EU. If you're a trader, your address, phone number and email are shown to people there, and Apple asks for proof of your address and a payment account.
 3. Go to **Apps**, press **+**, then **New App**. Pick visionOS, the name, English and the bundle ID. If the bundle ID isn't in the list, [register it](https://developer.apple.com/help/account/identifiers/register-an-app-id/) first, as an explicit App ID.
-4. The SKU is a private label only you see, like `mindvision-visionos`. It can't be changed.
+4. The SKU is a private label only you see, like `photo-planetarium-visionos`. It can't be changed.
 
 ## 2. Send a build
 
@@ -34,7 +35,7 @@ Every upload needs a new build number. Raise `CURRENT_PROJECT_VERSION`, or let X
 ## 3. Try it through TestFlight
 
 1. Open the **TestFlight** tab, press **+** next to **Internal Testing**, and add yourself and the build. There's no review for this.
-2. Delete the MindVision that Xcode put on your Apple Vision Pro, so it asks for photo access again. That also forgets where you've hung photos. Then install TestFlight, and get MindVision from there. That's the version people will get.
+2. Delete the copy that Xcode put on your Apple Vision Pro, so it asks for photo access again. That also forgets where you've hung photos. One from before the new name is a separate app called MindVision, so delete that too. Then install TestFlight, and get Photo Planetarium from there. That's the version people will get.
 3. Try these first, then [what to try](../docs/testing-on-your-vision-pro.md#what-to-try) in the testing guide:
    - Refuse photo access, look around with the made-up photos, then turn access on in Settings
    - Share only a few photos, then add more in Settings
@@ -69,7 +70,7 @@ Apple aims to answer half of these within a day and nine in ten within two. A fi
 
 Once it's approved, open the visionOS version, press **Release This Version**, then **Confirm**. It can take up to 24 hours to show up.
 
-These pages say MindVision isn't on the App Store. Change them once its App Store link opens, not before.
+These pages say Photo Planetarium isn't on the App Store. Change them once its App Store link opens, not before.
 
 | File | Change |
 | :--- | :--- |

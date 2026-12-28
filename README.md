@@ -1,19 +1,19 @@
-# MindVision
+# Photo Planetarium
 
 An Apple Vision Pro app that hangs your whole iCloud photo library in the air around you.
 
 ![The sphere: photos hanging all around a living room](docs/sphere.jpg)
 
-Photo apps show you a grid and make you scroll. MindVision puts every photo in the room at once. What you took lately is close enough to touch, and older photos sit farther out, in the gaps between the newer ones. A library of 48,000 still shows nearly all of them.
+Most photo apps show you a grid and make you scroll. This one puts every photo in the room at once. What you took lately is close enough to touch, and older photos sit farther out, in the gaps between the newer ones. A library of 48,000 still shows nearly all of them.
 
-It only reads. Photos you move around stay moved in MindVision, and your library never changes.
+It only reads. Photos you move around stay moved in Photo Planetarium, and your library never changes.
 
 ## Quick start
 
 You need a Mac with Xcode 27 and the visionOS simulator, or a Vision Pro on visionOS 26 or later.
 
 ```sh
-open MindVision.xcodeproj
+open PhotoPlanetarium.xcodeproj
 ```
 
 Pick **Apple Vision Pro** as the destination and press Run. No photos in the simulator? Choose **Look around with made-up photos** on the first screen.
@@ -62,11 +62,11 @@ Open a photo and you can gather others from that week underneath it, up to 16.
 
 | Where | What |
 | :--- | :--- |
-| `MindVision/App` | The shared model, scenes and type |
-| `MindVision/Library` | Reading Photos, naming places |
-| `MindVision/Space` | Drawing the photos, gestures |
-| `MindVision/Screens` | First screen, controls, photo details |
-| `Packages/MindVisionCore` | Arrangements, search and saved moves, with no Apple UI code. This is where the app's tests are. |
+| `PhotoPlanetarium/App` | The shared model, scenes and type |
+| `PhotoPlanetarium/Library` | Reading Photos, naming places |
+| `PhotoPlanetarium/Space` | Drawing the photos, gestures |
+| `PhotoPlanetarium/Screens` | First screen, controls, photo details |
+| `Packages/PhotoPlanetariumCore` | Arrangements, search and saved moves, with no Apple UI code. This is where the app's tests are. |
 | `docs`, `docs-site` | The user docs, and [the website made from them](docs-site/README.md) |
 
 Up to 220 photos nearest you are separate objects with sharp pictures and their own highlight. Every other photo is part of one mesh, drawn from a few big textures of small copies. That's how it gets to tens of thousands.
@@ -76,11 +76,11 @@ Up to 220 photos nearest you are separate objects with sharp pictures and their 
 Run the tests:
 
 ```sh
-cd Packages/MindVisionCore
+cd Packages/PhotoPlanetariumCore
 swift test
 ```
 
-Fill a running simulator's Photos library with 300 dated, located, made-up photos (also from `Packages/MindVisionCore`):
+Fill a running simulator's Photos library with 300 dated, located, made-up photos (also from `Packages/PhotoPlanetariumCore`):
 
 ```sh
 swift run seed-photos ~/Desktop/seed-photos
@@ -90,7 +90,7 @@ xcrun simctl addmedia booted ~/Desktop/seed-photos/*.jpg
 Debug builds take launch arguments, which is the quickest way to get to a particular view:
 
 ```sh
-xcrun simctl launch booted com.risadams.mindvision -sample 100 -arrangement spiral
+xcrun simctl launch booted com.risadams.photoplanetarium -sample 100 -arrangement spiral
 ```
 
 | Argument | Does |
@@ -110,4 +110,4 @@ xcrun simctl launch booted com.risadams.mindvision -sample 100 -arrangement spir
 
 Apache License 2.0. See [LICENSE](LICENSE).
 
-The bundled fonts (Fraunces, Caveat and JetBrains Mono) are under the SIL Open Font License, with copies in `MindVision/Resources/Fonts`.
+The bundled fonts (Fraunces, Caveat and JetBrains Mono) are under the SIL Open Font License, with copies in `PhotoPlanetarium/Resources/Fonts`.

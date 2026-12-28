@@ -129,7 +129,7 @@ function Never() {
       <dl>
         <div>
           <dt>Change your library</dt>
-          <dd>Nothing in it is edited, moved or deleted. Where you hang a photo is remembered in MindVision, not in Photos.</dd>
+          <dd>Nothing in it is edited, moved or deleted. Where you hang a photo is remembered in Photo Planetarium, not in Photos.</dd>
         </div>
         <div>
           <dt>Send your photos anywhere</dt>
@@ -154,7 +154,7 @@ export default function Home() {
   collectAnchor('films');
   collectAnchor('pages');
   return (
-    <Layout description="How to use MindVision, which hangs your iCloud photo library in the air around you on Apple Vision Pro: films, every gesture and every control.">
+    <Layout description="How to use Photo Planetarium, which hangs your iCloud photo library in the air around you on Apple Vision Pro: films, every gesture and every control.">
       <main>
         <Front />
         <Films />

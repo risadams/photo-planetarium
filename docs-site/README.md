@@ -11,7 +11,7 @@ npm install
 npm start
 ```
 
-`npm start` shows the site at `http://localhost:3000/mindvision/` and reloads as you edit a page. To see it as it's published:
+`npm start` shows the site at `http://localhost:3000/photo-planetarium/` and reloads as you edit a page. To see it as it's published:
 
 ```sh
 npm run build
@@ -50,7 +50,7 @@ The three `plan-` drawings in `../docs/img` name the site's colours with a fallb
 They're recorded from the app in the visionOS simulator, with its made-up photos. A debug build plays each tour by itself:
 
 ```sh
-xcrun simctl launch booted com.risadams.mindvision -demo sphere -sample 100
+xcrun simctl launch booted com.risadams.photoplanetarium -demo sphere -sample 100
 xcrun simctl io booted recordVideo sphere.mov
 ```
 

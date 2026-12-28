@@ -1,8 +1,8 @@
-# Testing MindVision on your Vision Pro
+# Testing Photo Planetarium on your Vision Pro
 
-How to get MindVision from Xcode onto a real headset, and what to try once it's there.
+How to get Photo Planetarium from Xcode onto a real headset, and what to try once it's there.
 
-The setup steps come from Apple's Xcode 27 documentation. MindVision has run on one real headset so far.
+The setup steps come from Apple's Xcode 27 documentation. Photo Planetarium has run on one real headset so far.
 
 ## What you need
 
@@ -33,13 +33,13 @@ Skip this and the headset may never show up, with nothing to tell you why.
 
 ### 2. Choose who signs the app (Mac)
 
-1. Open `MindVision.xcodeproj`.
+1. Open `PhotoPlanetarium.xcodeproj`.
 2. Go to **Xcode > Settings > Apple Accounts** and sign in.
-3. Click the project at the top of the sidebar, then the **MindVision** target, then **Signing & Capabilities**.
+3. Click the project at the top of the sidebar, then the **PhotoPlanetarium** target, then **Signing & Capabilities**.
 4. Click **Set Up Signing** and pick your team. A free account shows up as a personal team. If there's no such button, turn on **Automatically manage signing** and pick your team there.
-5. If Xcode says the bundle identifier is taken, change `com.risadams.mindvision` to something of your own.
+5. If Xcode says the bundle identifier is taken, change `com.risadams.photoplanetarium` to something of your own.
 
-Xcode writes your team ID into `MindVision.xcodeproj/project.pbxproj`. This repository is public, so leave that file out of your commits unless you want the ID in it.
+Xcode writes your team ID into `PhotoPlanetarium.xcodeproj/project.pbxproj`. This repository is public, so leave that file out of your commits unless you want the ID in it.
 
 ### 3. Pair the headset (both)
 
@@ -66,7 +66,7 @@ Developer Mode makes the headset a little less secure. You can turn it off again
 
 The first time, Xcode copies about 6 GB of system files from the headset to your Mac before it installs anything. Over Wi-Fi that takes around five minutes, and Xcode can say it's running while nothing shows up in the headset. Leave it alone and keep the headset awake. It happens again after each visionOS update.
 
-Once it's installed, MindVision is also in your Home View, and you can open it without the Mac.
+Once it's installed, Photo Planetarium is also in your Home View, and you can open it without the Mac.
 
 To see Xcode while you're wearing the headset, use Mac Virtual Display.
 
@@ -120,9 +120,9 @@ Take the arguments out again when you're finished, or the app will do this every
 
 ## Measure the speed
 
-For a quick look, use the arguments `-sample 4000`, `-timing 1` and `-pull 1`. That slides through 48,000 made-up photos and logs how long MindVision spends on each frame. Filter the console for `timing`.
+For a quick look, use the arguments `-sample 4000`, `-timing 1` and `-pull 1`. That slides through 48,000 made-up photos and logs how long Photo Planetarium spends on each frame. Filter the console for `timing`.
 
-In the simulator on a Mac it's typically 3 ms a frame and about 7 ms at worst, after one stutter of about 65 ms as the space opens. Expect the headset to be slower. visionOS draws 90 frames a second, so there are 11 ms for everything, and MindVision should stay well under that.
+In the simulator on a Mac it's typically 3 ms a frame and about 7 ms at worst, after one stutter of about 65 ms as the space opens. Expect the headset to be slower. visionOS draws 90 frames a second, so there are 11 ms for everything, and Photo Planetarium should stay well under that.
 
 For real numbers:
 
@@ -144,7 +144,7 @@ For real numbers:
 | The headset won't open the app because it doesn't trust the developer | Look in **Settings > General > VPN & Device Management** for your account, and trust it there |
 | It worked last week and now it won't open | Free accounts run out after 7 days. Press Run again. |
 | The headset is gone from Xcode after a visionOS update | Pair it again. You may need a newer Xcode too. |
-| MindVision finds no photos | Check **Settings > Privacy & Security > Photos** on the headset |
+| Photo Planetarium finds no photos | Check **Settings > Privacy & Security > Photos** on the headset |
 
 ## What to write down
 

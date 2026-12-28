@@ -5,7 +5,7 @@ What to paste into App Store Connect, field by field. Limits are Apple's. Apple'
 ## Name (30 characters)
 
 ```text
-MindVision
+Photo Planetarium
 ```
 
 ## Subtitle (30)
@@ -27,7 +27,7 @@ Every photo you've ever taken, hung in the air around you. The latest hang right
 ```text
 Stand in the middle of your photos.
 
-MindVision hangs your whole photo library in the air around you. What you took lately is right in front of you. The oldest ones are out at the edge. Look at a photo, pinch, and it comes to you, big and sharp.
+Photo Planetarium hangs your whole photo library in the air around you. What you took lately is right in front of you. The oldest ones are out at the edge. Look at a photo, pinch, and it comes to you, big and sharp.
 
 THREE WAYS TO HANG THEM
 • Sphere: all around you, with the latest nearest.
@@ -44,7 +44,7 @@ ONCE YOU'RE INSIDE
 • Rather press a button? There's one for most gestures.
 
 YOUR LIBRARY STAYS YOURS
-MindVision reads your library. It never edits, moves or deletes anything in it, so photos you carry around only move here. There's no account, no ads and no tracking. Two things go to Apple and nowhere else: a rough location, so Apple Maps can turn it into “Kyoto”, and your voice if you dictate a search. The code is open source, so you can check.
+Photo Planetarium reads your library. It never edits, moves or deletes anything in it, so photos you carry around only move here. There's no account, no ads and no tracking. Two things go to Apple and nowhere else: a rough location, so Apple Maps can turn it into “Kyoto”, and your voice if you dictate a search. The code is open source, so you can check.
 
 LOOK AROUND FIRST
 Not ready to share your photos? Go in with 1,200 made-up ones. They need no permission, and everything works.
@@ -65,9 +65,9 @@ gallery,album,library,memories,timeline,spatial,browse,travel,years,places,spher
 
 | Field | Value |
 | :--- | :--- |
-| Support URL | `https://risadams.github.io/mindvision/trouble` |
-| Marketing URL (optional) | `https://risadams.github.io/mindvision/` |
-| Privacy policy URL | `https://risadams.github.io/mindvision/privacy` |
+| Support URL | `https://risadams.github.io/photo-planetarium/trouble` |
+| Marketing URL (optional) | `https://risadams.github.io/photo-planetarium/` |
+| Privacy policy URL | `https://risadams.github.io/photo-planetarium/privacy` |
 
 ## Screenshots (3840 × 2160, 1 to 10)
 
@@ -95,7 +95,7 @@ Fill in the visionOS version you tested on.
 
 ```text
 WHAT IT IS
-MindVision shows a person's photo library as a space they can stand in on Apple Vision Pro. It's for anyone who wants to look back through their own photos. There's no account, no sign-in, no purchase and no server.
+Photo Planetarium shows a person's photo library as a space they can stand in on Apple Vision Pro. It's for anyone who wants to look back through their own photos. There's no account, no sign-in, no purchase and no server.
 
 TRYING IT WITHOUT A PHOTO LIBRARY
 On the first screen, choose "Look around with made-up photos". It opens the full app with 1,200 drawings and needs no permission. The same button is there if photo access is refused, if no photos are shared, or if the library is empty.

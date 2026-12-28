@@ -1,6 +1,6 @@
-# MindVision docs
+# Photo Planetarium docs
 
-How to use MindVision, which hangs your iCloud photo library in the air around you on Apple Vision Pro.
+How to use Photo Planetarium, which hangs your iCloud photo library in the air around you on Apple Vision Pro.
 
 ## Start here
 
@@ -30,7 +30,7 @@ Each of these starts with a short film. On GitHub, click its picture and then **
 - [When something's wrong](trouble.md): what you see, and what to do
 - [What it doesn't do yet](limits.md): videos, faces and depth, for now
 
-## If you work on MindVision
+## If you work on Photo Planetarium
 
 - [Testing on your Vision Pro](testing-on-your-vision-pro.md): getting a build onto a headset, and what to try once it's there
 - [The docs site](../docs-site/README.md): how these pages become a website

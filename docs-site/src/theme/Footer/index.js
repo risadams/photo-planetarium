@@ -8,7 +8,7 @@ export default function Footer() {
     <footer className="foot">
       <div className="wide foot__groups">
         <div className="foot__about">
-          <p className="foot__name">MindVision</p>
+          <p className="foot__name">Photo Planetarium</p>
           <p>Your iCloud photo library, hung in the air around you on Apple Vision Pro. Free, and open source under Apache 2.0.</p>
         </div>
         <nav aria-label="Docs">
@@ -38,7 +38,7 @@ export default function Footer() {
         </nav>
       </div>
       <p className="wide foot__small">
-        Apple Vision Pro, visionOS and iCloud are trademarks of Apple Inc. MindVision isn’t affiliated with Apple or endorsed by it. The
+        Apple Vision Pro, visionOS and iCloud are trademarks of Apple Inc. Photo Planetarium isn’t affiliated with Apple or endorsed by it. The
         photos you see here are drawings that come with the app.
       </p>
     </footer>

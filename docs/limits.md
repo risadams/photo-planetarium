@@ -23,11 +23,11 @@ It's early. Here's everything that's known to be missing, so you don't spend an 
 - **It won't edit or delete.** For that there's the Photos app.
 - **It won't show hidden photos.** If you've hidden one in Photos, it won't turn up here.
 - **It won't sync where you've hung things.** Each headset has its own.
-- **It won't save a move to Photos.** Your library doesn't know MindVision was ever there.
+- **It won't save a move to Photos.** Your library doesn't know Photo Planetarium was ever there.
 
 > [!NOTE]
 > **want one of these?**
 >
 > It's open source, so you can build it. Or open an issue and say why you'd use it.
 
-Code, issues and plans are all [on GitHub](https://github.com/risadams/mindvision).
+Code, issues and plans are all [on GitHub](https://github.com/risadams/photo-planetarium).

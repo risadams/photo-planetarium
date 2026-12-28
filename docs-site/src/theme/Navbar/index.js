@@ -30,7 +30,7 @@ export default function Navbar() {
       <header>
         <Link className="top__brand" to="/">
           <img src={icon} alt="" width="36" height="36" />
-          <span className="top__name">MindVision</span>
+          <span className="top__name">Photo Planetarium</span>
           <span className="hand">docs</span>
         </Link>
         <nav aria-label="Main">

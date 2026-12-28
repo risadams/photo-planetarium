@@ -28,6 +28,6 @@ Look at a photo and pinch. It comes to just past arm's length, big and sharp, an
 > [!NOTE]
 > **a little soft at first?**
 >
-> If the full photo is only in iCloud, you'll see a small copy while it comes down. On a slow connection that can take a bit. If it can't be fetched, the panel says so, and MindVision tries again every few seconds.
+> If the full photo is only in iCloud, you'll see a small copy while it comes down. On a slow connection that can take a bit. If it can't be fetched, the panel says so, and Photo Planetarium tries again every few seconds.
 
 Spatial photos and panoramas open flat for now. That's on [the list](limits.md).

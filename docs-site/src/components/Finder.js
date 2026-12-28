@@ -27,7 +27,7 @@ export default function Finder() {
   const show = () => {
     setOpen(true);
     if (!parts) {
-      import('@generated/mindvision-words/default/words.json').then((words) => setParts(words.default), () => {});
+      import('@generated/photo-planetarium-words/default/words.json').then((words) => setParts(words.default), () => {});
     }
   };
   const key = (e) => {

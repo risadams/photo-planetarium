@@ -11,7 +11,7 @@
 //   photo    its picture, counted along the sheet in src/img/photos-wide.webp
 //   also     words someone might search for that the page doesn't use itself
 
-export const source = 'https://github.com/risadams/mindvision';
+export const source = 'https://github.com/risadams/photo-planetarium';
 
 export const groups = [
   { name: 'Start here', hint: 'in this order' },

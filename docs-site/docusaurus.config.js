@@ -9,18 +9,18 @@ import words from './src/plugins/words.js';
 // Where the site is served: a project's own folder on GitHub Pages, unless SITE_URL and BASE_URL
 // say otherwise, as they would for a domain of its own.
 const url = process.env.SITE_URL || 'https://risadams.github.io';
-const baseUrl = process.env.BASE_URL || '/mindvision/';
+const baseUrl = process.env.BASE_URL || '/photo-planetarium/';
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
-  title: 'MindVision docs',
+  title: 'Photo Planetarium docs',
   titleDelimiter: '·',
   tagline: 'Your iCloud photo library, hung in the air around you on Apple Vision Pro.',
   favicon: 'img/favicon.svg',
   url,
   baseUrl,
   organizationName: 'risadams',
-  projectName: 'mindvision',
+  projectName: 'photo-planetarium',
   trailingSlash: false,
 
   onBrokenLinks: 'throw',

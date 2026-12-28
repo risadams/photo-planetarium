@@ -6,24 +6,24 @@ There's one screen between you and your photos. Here's what it asks, and what ea
 
 | On the first screen | What happens |
 | :--- | :--- |
-| Use my own photos | Your Apple Vision Pro asks whether MindVision can see your photos. You can share everything, or choose some. |
+| Use my own photos | Your Apple Vision Pro asks whether Photo Planetarium can see your photos. You can share everything, or choose some. |
 | Look around with made-up photos | You go in with 1,200 drawings, 100 a year for 12 years. It needs no permission, and it's a good way to learn the gestures. Nothing in them ever happened. |
 
-If you start with the made-up ones, you can press **Leave** and then **Use my own photos** whenever you're ready. It doesn't go the other way. Once MindVision has photos of yours to hang, the made-up ones only come back if you turn photo access off in Settings.
+If you start with the made-up ones, you can press **Leave** and then **Use my own photos** whenever you're ready. It doesn't go the other way. Once Photo Planetarium has photos of yours to hang, the made-up ones only come back if you turn photo access off in Settings.
 
 ## How much to share
 
 | If you share | You get |
 | :--- | :--- |
 | Everything | All your photos, and the albums you made. If new ones arrive while you're inside, press Refresh in the controls to hang them. |
-| Some photos | A small room. MindVision can only see the ones you chose, and your albums stay hidden. **Go in with these**, or **Choose different photos**. |
-| Nothing | A dark one. None of your own photos can hang until you open Settings and let MindVision see them. You can still look around with the made-up ones. |
+| Some photos | A small room. Photo Planetarium can only see the ones you chose, and your albums stay hidden. **Go in with these**, or **Choose different photos**. |
+| Nothing | A dark one. None of your own photos can hang until you open Settings and let Photo Planetarium see them. You can still look around with the made-up ones. |
 
-Whichever you pick, MindVision only looks. [What it does with your photos](privacy.md) has the details.
+Whichever you pick, Photo Planetarium only looks. [What it does with your photos](privacy.md) has the details.
 
 ## Going in
 
-![The MindVision window in a living room. It says 1,200 photos, 2015 to 2026, above a Go in button.](img/ready.webp)
+![The Photo Planetarium window in a living room. It says 1,200 photos, 2015 to 2026, above a Go in button.](img/ready.webp)
 
 *The made-up library, ready to go. Yours will have your own numbers on it.*
 

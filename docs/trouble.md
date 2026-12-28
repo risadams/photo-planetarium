@@ -6,11 +6,11 @@ Find what you're seeing on the left. The first table is for when you're inside, 
 
 | What you see | What to do |
 | :--- | :--- |
-| “It's dark in here” | Photo access is off. Press Open Settings, let MindVision see some or all of your photos, and come back. If MindVision closed in the meantime, open it again. |
+| “It's dark in here” | Photo access is off. Press Open Settings, let Photo Planetarium see some or all of your photos, and come back. If the app closed in the meantime, open it again. |
 | “Nothing here yet” | There are no photos in the library on this headset. Turn on iCloud Photos in Settings, give it a little while, then press Look again. The made-up photos are there while you wait. |
 | Only some of your photos | You shared some, not all. Press Leave, then Choose different photos or Open Settings. |
 | “The space didn't open” | Only one immersive app can be open at a time. Close the other one and try again. |
-| A photo stays soft | The full copy is still coming from iCloud. Check your connection. MindVision keeps trying. |
+| A photo stays soft | The full copy is still coming from iCloud. Check your connection. Photo Planetarium keeps trying. |
 | Blank gray prints | Their small copies are still on the way. Give it a few minutes. If some stay blank, check your connection, press Leave and go in again. |
 | Places without names | Names come from Apple Maps, so they need a connection. If there isn't one, it waits, and fills them in later. |
 | You keep moving photos by accident | Turn on Lock photos. Undo takes back the last one. |
@@ -37,4 +37,4 @@ Find what you're seeing on the left. The first table is for when you're inside, 
 
 ## Still stuck?
 
-[Open an issue on GitHub](https://github.com/risadams/mindvision/issues). Say what you did, what you saw and which visionOS you're on. If you add a screenshot, remember that anyone can see it there. To get the made-up photos back for one, turn MindVision's photo access off in Settings, then open it again.
+[Open an issue on GitHub](https://github.com/risadams/photo-planetarium/issues). Say what you did, what you saw and which visionOS you're on. If you add a screenshot, remember that anyone can see it there. To get the made-up photos back for one, turn photo access off in Settings, then open the app again.
