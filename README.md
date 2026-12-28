@@ -1,1 +1,107 @@
-# mindvision
+# MindVision
+
+An Apple Vision Pro app that hangs your whole iCloud photo library in the air around you.
+
+![The sphere: photos hanging all around a living room](docs/sphere.jpg)
+
+Photo apps show you a grid and make you scroll. MindVision puts every photo in the room at once. What you took lately is close enough to touch, and older photos sit farther out, in the gaps between the newer ones. A library of 48,000 still shows nearly all of them.
+
+It only reads. Photos you move around stay moved in MindVision, and your library never changes.
+
+## Quick start
+
+You need a Mac with Xcode 27 and the visionOS simulator, or a Vision Pro on visionOS 26 or later.
+
+```sh
+open MindVision.xcodeproj
+```
+
+Pick **Apple Vision Pro** as the destination and press Run. No photos in the simulator? Choose **Look around with made-up photos** on the first screen.
+
+To run on a headset, pick your team under Signing & Capabilities first. The project ships without one.
+
+## Using it
+
+| To | With your hands | Or in the controls |
+| :--- | :--- | :--- |
+| Open a photo | Look at it and pinch. Pinch empty space to close it. | |
+| Move a photo | Pinch it and carry it | Undo, Put all back |
+| Turn the space | Pinch empty space and drag | Look left, Look right, Drift |
+| Change years | Pinch with both hands and spread them | Year |
+| Bring your room back | Double-click the Digital Crown | Your room |
+| Find something | Look at the microphone and say "Kyoto, May 2025" | Search |
+
+There are three arrangements.
+
+| Sphere | Time spiral | Islands |
+| :--- | :--- | :--- |
+| All around you, nearest in time is nearest to you | One loop per year, climbing | One pile per place, album or kind |
+| ![Sphere](docs/sphere.jpg) | ![Time spiral](docs/spiral.jpg) | ![Islands](docs/islands.jpg) |
+
+Open a photo and you can gather everything else from that week underneath it.
+
+![An open photo with the rest of its week below](docs/open.jpg)
+
+## What it does with your photos
+
+- It asks Photos for access, then reads. No code in the app writes to the library.
+- Photos that are only in iCloud download through Apple's Photos framework when they're needed.
+- Place names come from Apple Maps. It gets a location rounded to about 11 km, once per area, and the answer is saved on the device.
+- There's no account, no server and no analytics.
+
+## What it doesn't do yet
+
+- **Headset testing.** It has only run in the simulator so far, so the hand gestures still need tuning on a real Vision Pro.
+- **People.** Photos doesn't share names or faces with other apps.
+- **Videos.** It skips them.
+- **Depth.** Spatial photos and panoramas open flat.
+
+## How it's put together
+
+| Where | What |
+| :--- | :--- |
+| `MindVision/App` | The shared model, scenes and type |
+| `MindVision/Library` | Reading Photos, naming places |
+| `MindVision/Space` | Drawing the photos, gestures |
+| `MindVision/Screens` | First screen, controls, photo details |
+| `Packages/MindVisionCore` | Arrangements, search and saved moves, with no Apple UI code. This is where the tests are. |
+
+Up to 220 photos nearest you are separate objects with sharp pictures and their own highlight. Every other photo is part of one mesh, drawn from a few big textures of small copies. That's how it gets to tens of thousands.
+
+## Development
+
+Run the tests:
+
+```sh
+cd Packages/MindVisionCore
+swift test
+```
+
+Fill a running simulator's Photos library with 300 dated, located, made-up photos (also from `Packages/MindVisionCore`):
+
+```sh
+swift run seed-photos ~/Desktop/seed-photos
+xcrun simctl addmedia booted ~/Desktop/seed-photos/*.jpg
+```
+
+Debug builds take launch arguments, which is the quickest way to get to a particular view:
+
+```sh
+xcrun simctl launch booted com.risadams.mindvision -sample 100 -arrangement spiral
+```
+
+| Argument | Does |
+| :--- | :--- |
+| `-sample 100` | Opens the space with made-up photos, this many a year for 12 years |
+| `-enter 1` | Opens the space with the real library, once access is granted |
+| `-arrangement spiral` | Starts in `spiral`, `place`, `album` or `kind` |
+| `-find kyoto` | Searches |
+| `-open 1199` | Opens a photo by its position, oldest first. Add `-week 1` to gather its week. |
+| `-hands 1` | Runs the tap, carry, undo and turn checks and logs each result |
+| `-timing 1` | Logs how much of each frame the app uses |
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
+
+The bundled fonts (Fraunces, Caveat and JetBrains Mono) are under the SIL Open Font License, with copies in `MindVision/Resources/Fonts`.
