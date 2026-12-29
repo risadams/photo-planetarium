@@ -1,0 +1,7 @@
+// The project ships without a signing team. To set yours without it showing up in git,
+// make Config/Local.xcconfig, which git ignores, with one line in it:
+//
+//     DEVELOPMENT_TEAM = YOURTEAMID
+//
+// Picking a team in Xcode still works, but writes it into project.pbxproj, and that one wins.
+#include? "Local.xcconfig"

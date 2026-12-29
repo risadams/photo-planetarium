@@ -6,3 +6,5 @@ build/
 .build/
 .swiftpm/
 Packages/*/Package.resolved
+.vscode/
+Config/Local.xcconfig
