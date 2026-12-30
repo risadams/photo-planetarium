@@ -27,7 +27,7 @@ export const pages = [
     group: 0,
     kicker: 'before you go in',
     about: 'Build it on a Mac and run it on your headset.',
-    photo: 18,
+    photo: 9,
     also: 'install download update upgrade testflight price cost',
   },
   {
@@ -36,7 +36,7 @@ export const pages = [
     group: 0,
     kicker: 'come on in',
     about: 'The first screen, sharing your photos, and going in.',
-    photo: 0,
+    photo: 26,
     also: 'permission limited sample demo start quit exit',
   },
   {
@@ -45,7 +45,7 @@ export const pages = [
     group: 0,
     kicker: 'no controllers',
     about: 'Every gesture, and a button for most of them.',
-    photo: 1,
+    photo: 31,
     also: 'tap click zoom scroll recenter',
   },
   {
@@ -54,7 +54,7 @@ export const pages = [
     group: 1,
     kicker: 'you start here',
     about: 'All around you, with the latest close enough to touch.',
-    photo: 3,
+    photo: 30,
     also: 'film video arrangement layout',
   },
   {
@@ -63,7 +63,7 @@ export const pages = [
     group: 1,
     kicker: 'one loop, one year',
     about: 'One loop for every year, climbing.',
-    photo: 16,
+    photo: 24,
     also: 'film video arrangement layout timeline',
   },
   {
@@ -72,7 +72,7 @@ export const pages = [
     group: 1,
     kicker: 'sorted into piles',
     about: 'One pile for each place, album or kind.',
-    photo: 13,
+    photo: 34,
     also: 'film video arrangement layout group map location',
   },
   {
@@ -81,7 +81,7 @@ export const pages = [
     group: 2,
     kicker: 'one at a time',
     about: 'See it sharp, and gather the week around it.',
-    photo: 12,
+    photo: 17,
     also: 'details info metadata next previous blurry',
   },
   {
@@ -90,7 +90,7 @@ export const pages = [
     group: 2,
     kicker: 'rearrange things',
     about: 'Carry it, lock it, undo it.',
-    photo: 6,
+    photo: 44,
     also: 'grab read-only reset restore accident',
   },
   {
@@ -99,7 +99,7 @@ export const pages = [
     group: 2,
     kicker: 'say it out loud',
     about: 'Say a place, a month or an album.',
-    photo: 4,
+    photo: 16,
     also: 'voice dictate siri filter',
   },
   {
@@ -108,7 +108,7 @@ export const pages = [
     group: 2,
     kicker: 'one small panel',
     about: 'Every button on the panel, left to right.',
-    photo: 5,
+    photo: 10,
     also: 'window menu toolbar settings passthrough',
   },
   {
@@ -117,7 +117,7 @@ export const pages = [
     group: 3,
     kicker: 'take it easy',
     about: 'Reduce Motion, VoiceOver, larger text and tired arms.',
-    photo: 7,
+    photo: 21,
     also: 'accessibility queasy sick dizzy nausea motion sickness seated blind font',
   },
   {
@@ -126,7 +126,7 @@ export const pages = [
     group: 3,
     kicker: 'they’re yours',
     about: 'It reads them. That’s all.',
-    photo: 10,
+    photo: 40,
     also: 'privacy security tracking data upload gps',
   },
   {
@@ -135,7 +135,7 @@ export const pages = [
     group: 3,
     kicker: 'don’t panic',
     about: 'What you see, and what to do.',
-    photo: 14,
+    photo: 37,
     also: 'troubleshooting problem error help bug crash broken working fix',
   },
   {
@@ -144,8 +144,17 @@ export const pages = [
     group: 3,
     kicker: 'honestly',
     about: 'Videos, faces and depth, for now.',
-    photo: 17,
+    photo: 38,
     also: 'missing roadmap planned faces 3d share export print',
+  },
+  {
+    id: 'thanks',
+    name: 'Thanks to',
+    group: 3,
+    kicker: 'they were there',
+    about: 'Who took the photos on this site.',
+    photo: 47,
+    also: 'credits licence license photographers unsplash wikimedia commons cc0 stock pictures attribution',
   },
 ];
 

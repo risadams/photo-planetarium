@@ -19,8 +19,8 @@ function Films() {
         Three ways to <em>hang them</em>
       </h2>
       <p className="section__lede">
-        It’s the same photos each time, and you can switch whenever you like. The films are the real app with its made-up photos, and
-        there’s no sound.
+        It’s the same photos each time, and you can switch whenever you like. The films are the real app, with real photos that{' '}
+        <Link to="/thanks">generous people gave away</Link>. There’s no sound.
       </p>
       <div className="films">
         <article className="films__big">

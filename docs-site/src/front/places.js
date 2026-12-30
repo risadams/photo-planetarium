@@ -3,9 +3,10 @@
 //
 // The three transforms of a photo have the same parts in the same order, so a browser can move
 // from one to another without passing through somewhere odd.
+import { onTallSheet, onWideSheet, tallFrom, wideFrom } from '../sheets.js';
+
 const COUNT = 216;
 const LOOPS = 8;
-const spot = (sheet, across, down) => `${(sheet % across) * (100 / (across - 1))}% ${(Math.floor(sheet / across) * (100 / (down - 1))).toFixed(2)}%`;
 
 // The biggest island is in the middle, and the other five go round it.
 const island = (k) => (k ? (k - 1) * 72 + 20 : 0);
@@ -57,7 +58,8 @@ function hang() {
 
     return {
       tall,
-      sheet: tall ? spot((i * 7) % 10, 5, 2) : spot((i * 11 + (i >> 3)) % 20, 5, 4),
+      // Its photo is from the place whose island it's on. Every other place takes turns with a tall one.
+      sheet: tall ? onTallSheet(tallFrom(k, j >> 1)) : onWideSheet(wideFrom(k, k % 2 ? j >> 1 : j)),
       dim: near ? 1 : Number((1.02 - (away - 860) / 1500).toFixed(2)),
       sphere: `rotateY(${yaw.toFixed(1)}deg) rotateX(${pitch.toFixed(1)}deg) translate3d(0px, 0px, ${-away}px) rotateY(0deg) scale(${near ? 1 : 0.92})`,
       spiral: `rotateY(${nearest(-u * LOOPS * 360).toFixed(1)}deg) rotateX(0deg) translate3d(0px, ${height.toFixed(1)}px, ${radius(u).toFixed(1)}px) rotateY(0deg) scale(${fit.toFixed(3)})`,

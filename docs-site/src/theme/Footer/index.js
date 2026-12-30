@@ -39,7 +39,7 @@ export default function Footer() {
       </div>
       <p className="wide foot__small">
         Apple Vision Pro, visionOS and iCloud are trademarks of Apple Inc. Photo Planetarium isn’t affiliated with Apple or endorsed by it. The
-        photos you see here are drawings that come with the app.
+        photos you see here are real, and <Link to="/thanks">these people took them</Link>.
       </p>
     </footer>
   );

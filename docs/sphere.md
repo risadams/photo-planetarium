@@ -10,7 +10,7 @@ Your photos are on every side of you. Which way a photo hangs tells you its orde
 - 0:15 Gather its week
 - 0:19 Close it
 
-*21 seconds of the real app, with its made-up photos. There's no sound.*
+*21 seconds of the real app. The photos are real too, and [these people took them](thanks.md). There's no sound.*
 
 ## How it's laid out
 

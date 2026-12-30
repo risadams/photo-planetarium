@@ -317,14 +317,14 @@ main:focus {
   cursor: default;
 }
 
-/* The made-up photos, 20 on one sheet and 10 on the other. Each is shown 3% larger than its place
+/* The photos, 48 on one sheet and 20 on the other. Each is shown 3% larger than its place
    on the sheet, so the edge of the next one never peeks in. */
 .photo-wide {
-  background: url('../img/photos-wide.webp') 0 0 / 515% 412%;
+  background: url('../img/photos-wide.webp') 0 0 / 824% 618%;
 }
 
 .photo-tall {
-  background: url('../img/photos-tall.webp') 0 0 / 515% 206%;
+  background: url('../img/photos-tall.webp') 0 0 / 515% 412%;
 }
 
 .skip {

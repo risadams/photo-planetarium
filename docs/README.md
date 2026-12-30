@@ -29,6 +29,7 @@ Each of these starts with a short film. On GitHub, click its picture and then **
 - [What it does with your photos](privacy.md): it reads them. That's all.
 - [When something's wrong](trouble.md): what you see, and what to do
 - [What it doesn't do yet](limits.md): videos, faces and depth, for now
+- [Thanks to](thanks.md): who took the photos in these pages
 
 ## If you work on Photo Planetarium
 

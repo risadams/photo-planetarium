@@ -2,7 +2,7 @@
 
 Look at the microphone in the search field and say what you're after. What matches gathers in front of you, and everything else dims. In the sphere it steps back, too.
 
-![Dozens of photos of forests, meals, gardens and night skies in a curved wall, in front of the rest of the library, which has gone dark.](img/find.webp)
+![Dozens of photos of red gates, bamboo, cherry blossom, meals and night skies in a curved wall, in front of the rest of the library, which has gone dark.](img/find.webp)
 
 *Everything from Kyoto. The rest are still there, just dimmed.*
 

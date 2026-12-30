@@ -2,14 +2,14 @@
 
 Your years are stacked in front of you like a coil. You stand outside this one and look at all of it at once.
 
-[![A film of the time spiral. A tall bowl of photos stands in a living room. It turns, the years slide until the widest loop is five years older, and a photo opens beside it.](img/film-spiral.webp)](img/film-spiral.mp4)
+[![A film of the time spiral. A tall bowl of photos stands in a living room. It turns, the years slide until the widest loop is five years older, and a photo of a path through red gates opens beside it.](img/film-spiral.webp)](img/film-spiral.mp4)
 
 - 0:01 Turn it
 - 0:08 Slide back five years
 - 0:16 Open a photo
 - 0:19 Close it
 
-*21 seconds of the real app, with its made-up photos. There's no sound.*
+*21 seconds of the real app. The photos are real too, and [these people took them](thanks.md). There's no sound.*
 
 ## How it's laid out
 

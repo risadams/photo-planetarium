@@ -2,7 +2,7 @@
 
 One pile for each place, album or kind, floating in front of you. Every pile has its name on it, and how many photos are in there.
 
-[![A film of the islands. Mounds of photos float in a living room, one for each place. They turn, then regroup by kind, by album and by place again, and a photo of the sea opens.](img/film-islands.webp)](img/film-islands.mp4)
+[![A film of the islands. Mounds of photos float in a living room, one for each place. They turn, then regroup by kind, by album and by place again, and a photo of a beach from above opens.](img/film-islands.webp)](img/film-islands.mp4)
 
 - 0:01 Turn them
 - 0:06 Group by kind
@@ -10,7 +10,7 @@ One pile for each place, album or kind, floating in front of you. Every pile has
 - 0:14 Back to places
 - 0:17 Open a photo
 
-*23 seconds of the real app, with its made-up photos. There's no sound.*
+*23 seconds of the real app. The photos are real too, and [these people took them](thanks.md). There's no sound.*
 
 ## How it's laid out
 

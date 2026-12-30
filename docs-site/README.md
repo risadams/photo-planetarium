@@ -45,9 +45,17 @@ Type straight apostrophes. The site makes them curly.
 
 The three `plan-` drawings in `../docs/img` name the site's colours with a fallback, like `var(--accent-a, #1a5b6e)`. The site draws them in the theme you're reading in, and GitHub uses the fallback. The `gesture-` drawings are dark cards that look the same in both themes.
 
+## The photos
+
+Every photo on the site is real, and shared under CC0. [`../docs/thanks.md`](../docs/thanks.md) says who took each one and where the original is. The ones that hang on the home page, and beside the pages, are on two sheets in `src/img`. [`src/sheets.js`](src/sheets.js) says what's where on them.
+
+If you add a photo, use one that's free to share, without anyone in it you'd recognize, and add whoever took it to the list.
+
 ## The films
 
-They're recorded from the app in the visionOS simulator, with its made-up photos. A debug build plays each tour by itself:
+They're recorded from the app in the visionOS simulator, and so are the still pictures. The app paints its own made-up photos, and it has no way to show others. So these came from a copy with one change that isn't in this repository: `ScenePainter.image(for:longSide:)` gave back a real photo of the same place and the same sort of thing, in place of the drawing. Record from the app as it is, and you'll get the same films with drawings in them.
+
+A debug build plays each tour by itself:
 
 ```sh
 xcrun simctl launch booted com.risadams.photoplanetarium -demo sphere -sample 100

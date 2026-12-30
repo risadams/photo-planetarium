@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import clsx from 'clsx';
 import { startsDrag } from './drag';
 import { Padlock } from './icons';
-import { onSheet } from './Photo';
+import { onWideSheet } from '../sheets.js';
 
 // A small space to try Lock photos in, on the page about moving a photo.
 
@@ -21,7 +21,7 @@ const photos = rings
       size,
       angle: (i * 2 * Math.PI) / count + ring * 0.33,
       y: Math.sin(i * 2.4 + ring) * spread,
-      photo: (i * 7 + ring * 5) % 20,
+      photo: (i * 11 + ring * 5) % 48,
     })),
   )
   .reverse(); // The nearest are drawn last, on top.
@@ -121,7 +121,7 @@ export default function LockPhotos() {
               style={{
                 left: `${(50 + Math.sin(facing) * reach).toFixed(2)}%`,
                 top: `calc(46% + ${(y + by.y).toFixed(0)}px)`,
-                backgroundPosition: onSheet(photo),
+                backgroundPosition: onWideSheet(photo),
                 transform: `scale(${(size * (carried ? 1.08 : 1)).toFixed(2)})`,
                 opacity: !ahead ? 0 : holding === 'space' ? 0.6 : (0.4 + 0.6 * size).toFixed(2),
                 pointerEvents: ahead ? 'auto' : 'none',
