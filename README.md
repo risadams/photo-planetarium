@@ -44,6 +44,8 @@ Open a photo and you can gather others from that week underneath it, up to 16.
 
 ![An open photo with the rest of its week below](docs/open.jpg)
 
+The photos in these pictures are real, and [these people gave them away](docs/thanks.md). The made-up ones that come with the app are drawings.
+
 ## What it does with your photos
 
 - It asks Photos for access, then reads. No code in the app writes to the library.

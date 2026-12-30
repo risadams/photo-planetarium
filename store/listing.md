@@ -71,7 +71,7 @@ gallery,album,library,memories,timeline,spatial,browse,travel,years,places,spher
 
 ## Screenshots (3840 × 2160, 1 to 10)
 
-In [`screenshots`](screenshots), in this order. They're the real app in the simulator, with the made-up photos, so nobody's pictures are in them.
+In [`screenshots`](screenshots), in this order. They're the real app in the simulator, with real photos that are free for anyone to use. [`docs/thanks.md`](../docs/thanks.md) says who took them. The made-up ones in the app are drawings, so the notes for App Review below say the two are different.
 
 1. `1-sphere.jpg`: the sphere
 2. `2-open-photo.jpg`: an open photo, with its week underneath
@@ -79,7 +79,7 @@ In [`screenshots`](screenshots), in this order. They're the real app in the simu
 4. `4-find.jpg`: everything from Kyoto, gathered
 5. `5-islands.jpg`: islands, one for each place
 
-To take them again, run a Debug build in the Apple Vision Pro simulator with these arguments, then `xcrun simctl io booted screenshot`. The file it makes has transparency, which Apple refuses, so convert it to JPEG.
+To take them again, run a Debug build in the Apple Vision Pro simulator with these arguments, then `xcrun simctl io booted screenshot`. You'll get drawings, unless you make the change that [the site's README](../docs-site/README.md#the-films) describes. The file it makes has transparency, which Apple refuses, so convert it to JPEG.
 
 | Picture | Arguments |
 | :--- | :--- |
@@ -98,7 +98,7 @@ WHAT IT IS
 Photo Planetarium shows a person's photo library as a space they can stand in on Apple Vision Pro. It's for anyone who wants to look back through their own photos. There's no account, no sign-in, no purchase and no server.
 
 TRYING IT WITHOUT A PHOTO LIBRARY
-On the first screen, choose "Look around with made-up photos". It opens the full app with 1,200 drawings and needs no permission. The same button is there if photo access is refused, if no photos are shared, or if the library is empty.
+On the first screen, choose "Look around with made-up photos". It opens the full app with 1,200 drawings and needs no permission. The same button is there if photo access is refused, if no photos are shared, or if the library is empty. The screenshots show the same views with real photos, which are CC0, in place of the drawings.
 
 WHY IT ASKS FOR PHOTO ACCESS
 The app's whole purpose is to show the library at once, arranged by time, place and album. The photo picker returns only the photos someone picks, one visit at a time, so it can't do that. Sharing only some photos works too. The app only reads: no code in it changes the library. Photos has no read-only permission for a library, so it asks for read and write.
@@ -129,7 +129,7 @@ Suggested answers, from what the app does. They're your declarations, so check e
 | Shared location (new since November 2026) | No | It never shows anyone else where someone is |
 | Does this app collect data? | No | Apple counts data as collected when it leaves the device for you or a partner to keep. Nothing here does. |
 | App motion | No high motion | The app never moves your viewpoint. Your room stays still, and only the photos move. Drift, which turns them slowly by itself, is off to begin with. Read [Apple's guide](https://developer.apple.com/help/app-store-connect/reference/app-information/provide-app-motion-information/) after wearing it for a while. You can change the answer at any time. |
-| Content rights | Yes, it has third-party content, and you have the rights to it | That's the fonts, which have open licenses, and those are in the app. The made-up photos were drawn for it. |
+| Content rights | Yes, it has third-party content, and you have the rights to it | That's the fonts, which have open licenses, and those are in the app. The made-up photos were drawn for it. The photos in the screenshots are CC0, and aren't in the app. |
 | Digital goods and services, if it appears | No | It sells and unlocks nothing. The answer for the EU can't be changed for 12 months. |
 | Encryption | It won't ask | `Config/Info.plist` already says there's none beyond Apple's own |
 | Copyright | The year, then the owner's name | App Store Connect adds the © itself |
